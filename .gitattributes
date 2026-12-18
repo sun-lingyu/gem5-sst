@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# Preserve the exact upstream context and whitespace of the shared patch.
+dependencies/patches/lpddr5.patch -whitespace

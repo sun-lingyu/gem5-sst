@@ -1,0 +1,491 @@
+{
+  "multicore_concurrent": {
+    "bridge.json": {
+      "requests": 23299,
+      "retries": 609,
+      "read_requests": 12168,
+      "write_requests": 11131,
+      "max_request_time_skew_ps": 0,
+      "max_outstanding": 8,
+      "exit_tick": 923643000,
+      "exit_code": 0
+    },
+    "slc.json": {
+      "hits": 4599,
+      "misses": 18493,
+      "evictions": 257,
+      "dirty_writebacks": 49,
+      "reads": 12168,
+      "writes": 11130,
+      "policy": "exclusive",
+      "promotions": 4599,
+      "dirty_promotions": 4288,
+      "clean_admissions": 2334,
+      "dirty_admissions": 8590,
+      "read_bypasses": 7569,
+      "upper_copy_bypasses": 206,
+      "shared_dirty_promotions": 4096,
+      "shared_dirty_writebacks": 0,
+      "shared_promoted_writebacks": 0,
+      "shared_ram_rereads": 0,
+      "invariant_checks": 23298,
+      "clean_drops": 0
+    },
+    "committed_instructions": {
+      "system.cpu0.commitStats0.numInsts": 203085,
+      "system.cpu1.commitStats0.numInsts": 201155,
+      "system.cpu2.commitStats0.numInsts": 203460,
+      "system.cpu3.commitStats0.numInsts": 202245
+    }
+  },
+  "multicore_sharing": {
+    "bridge.json": {
+      "requests": 23347,
+      "retries": 547,
+      "read_requests": 12190,
+      "write_requests": 11157,
+      "max_request_time_skew_ps": 0,
+      "max_outstanding": 8,
+      "exit_tick": 954177000,
+      "exit_code": 0
+    },
+    "slc.json": {
+      "hits": 4602,
+      "misses": 18533,
+      "evictions": 269,
+      "dirty_writebacks": 52,
+      "reads": 12190,
+      "writes": 11156,
+      "policy": "exclusive",
+      "promotions": 4602,
+      "dirty_promotions": 4289,
+      "clean_admissions": 2358,
+      "dirty_admissions": 8587,
+      "read_bypasses": 7588,
+      "upper_copy_bypasses": 211,
+      "shared_dirty_promotions": 4096,
+      "shared_dirty_writebacks": 1,
+      "shared_promoted_writebacks": 1,
+      "shared_ram_rereads": 0,
+      "invariant_checks": 23346,
+      "clean_drops": 0
+    },
+    "committed_instructions": {
+      "system.cpu0.commitStats0.numInsts": 224987,
+      "system.cpu1.commitStats0.numInsts": 223686,
+      "system.cpu2.commitStats0.numInsts": 225315,
+      "system.cpu3.commitStats0.numInsts": 224273
+    }
+  },
+  "multicore_large": {
+    "bridge.json": {
+      "requests": 294060,
+      "retries": 449,
+      "read_requests": 147594,
+      "write_requests": 146466,
+      "max_request_time_skew_ps": 0,
+      "max_outstanding": 8,
+      "exit_tick": 12327336000,
+      "exit_code": 0
+    },
+    "slc.json": {
+      "hits": 20865,
+      "misses": 273074,
+      "evictions": 117307,
+      "dirty_writebacks": 62014,
+      "reads": 147594,
+      "writes": 146465,
+      "policy": "exclusive",
+      "promotions": 20865,
+      "dirty_promotions": 12449,
+      "clean_admissions": 71873,
+      "dirty_admissions": 74472,
+      "read_bypasses": 126729,
+      "upper_copy_bypasses": 120,
+      "shared_dirty_promotions": 12216,
+      "shared_dirty_writebacks": 12288,
+      "shared_promoted_writebacks": 12288,
+      "shared_ram_rereads": 20480,
+      "invariant_checks": 294059,
+      "clean_drops": 0
+    },
+    "committed_instructions": {
+      "system.cpu0.commitStats0.numInsts": 3349835,
+      "system.cpu1.commitStats0.numInsts": 3348852,
+      "system.cpu2.commitStats0.numInsts": 3350205,
+      "system.cpu3.commitStats0.numInsts": 3349143
+    }
+  },
+  "multicore_small": {
+    "bridge.json": {
+      "requests": 293985,
+      "retries": 415,
+      "read_requests": 147594,
+      "write_requests": 146391,
+      "max_request_time_skew_ps": 0,
+      "max_outstanding": 8,
+      "exit_tick": 13298783000,
+      "exit_code": 0
+    },
+    "slc.json": {
+      "hits": 172,
+      "misses": 293766,
+      "evictions": 145663,
+      "dirty_writebacks": 66287,
+      "reads": 147594,
+      "writes": 146390,
+      "policy": "exclusive",
+      "promotions": 172,
+      "dirty_promotions": 57,
+      "clean_admissions": 79995,
+      "dirty_admissions": 66349,
+      "read_bypasses": 147422,
+      "upper_copy_bypasses": 46,
+      "shared_dirty_promotions": 0,
+      "shared_dirty_writebacks": 16384,
+      "shared_promoted_writebacks": 0,
+      "shared_ram_rereads": 0,
+      "invariant_checks": 293984,
+      "clean_drops": 0
+    },
+    "committed_instructions": {
+      "system.cpu0.commitStats0.numInsts": 3349648,
+      "system.cpu1.commitStats0.numInsts": 3348979,
+      "system.cpu2.commitStats0.numInsts": 3350272,
+      "system.cpu3.commitStats0.numInsts": 3348910
+    }
+  },
+  "multicore_depth1": {
+    "bridge.json": {
+      "requests": 294009,
+      "retries": 289184,
+      "read_requests": 147592,
+      "write_requests": 146417,
+      "max_request_time_skew_ps": 0,
+      "max_outstanding": 1,
+      "exit_tick": 15454492000,
+      "exit_code": 0
+    },
+    "slc.json": {
+      "hits": 20863,
+      "misses": 273073,
+      "evictions": 117307,
+      "dirty_writebacks": 62048,
+      "reads": 147592,
+      "writes": 146416,
+      "policy": "exclusive",
+      "promotions": 20863,
+      "dirty_promotions": 12464,
+      "clean_admissions": 71822,
+      "dirty_admissions": 74522,
+      "read_bypasses": 126729,
+      "upper_copy_bypasses": 72,
+      "shared_dirty_promotions": 12232,
+      "shared_dirty_writebacks": 12288,
+      "shared_promoted_writebacks": 12288,
+      "shared_ram_rereads": 20480,
+      "invariant_checks": 294008,
+      "clean_drops": 0
+    },
+    "committed_instructions": {
+      "system.cpu0.commitStats0.numInsts": 3350213,
+      "system.cpu1.commitStats0.numInsts": 3349912,
+      "system.cpu2.commitStats0.numInsts": 3350965,
+      "system.cpu3.commitStats0.numInsts": 3348095
+    }
+  },
+  "multicore_slow": {
+    "bridge.json": {
+      "requests": 294105,
+      "retries": 848,
+      "read_requests": 147594,
+      "write_requests": 146511,
+      "max_request_time_skew_ps": 0,
+      "max_outstanding": 8,
+      "exit_tick": 27548675000,
+      "exit_code": 0
+    },
+    "slc.json": {
+      "hits": 20865,
+      "misses": 273074,
+      "evictions": 117306,
+      "dirty_writebacks": 62015,
+      "reads": 147594,
+      "writes": 146510,
+      "policy": "exclusive",
+      "promotions": 20865,
+      "dirty_promotions": 12362,
+      "clean_admissions": 71959,
+      "dirty_admissions": 74386,
+      "read_bypasses": 126729,
+      "upper_copy_bypasses": 165,
+      "shared_dirty_promotions": 12129,
+      "shared_dirty_writebacks": 12288,
+      "shared_promoted_writebacks": 12288,
+      "shared_ram_rereads": 20480,
+      "invariant_checks": 294104,
+      "clean_drops": 0
+    },
+    "committed_instructions": {
+      "system.cpu0.commitStats0.numInsts": 3350714,
+      "system.cpu1.commitStats0.numInsts": 3352336,
+      "system.cpu2.commitStats0.numInsts": 3352443,
+      "system.cpu3.commitStats0.numInsts": 3350778
+    }
+  },
+  "multicore_mixed": {
+    "bridge.json": {
+      "requests": 382823,
+      "retries": 191,
+      "read_requests": 192048,
+      "write_requests": 190775,
+      "max_request_time_skew_ps": 0,
+      "max_outstanding": 8,
+      "exit_tick": 16797758000,
+      "exit_code": 0
+    },
+    "slc.json": {
+      "hits": 16618,
+      "misses": 366141,
+      "evictions": 165903,
+      "dirty_writebacks": 82459,
+      "reads": 192048,
+      "writes": 190774,
+      "policy": "exclusive",
+      "promotions": 16618,
+      "dirty_promotions": 123,
+      "clean_admissions": 108127,
+      "dirty_admissions": 82584,
+      "read_bypasses": 175430,
+      "upper_copy_bypasses": 63,
+      "shared_dirty_promotions": 0,
+      "shared_dirty_writebacks": 0,
+      "shared_promoted_writebacks": 0,
+      "shared_ram_rereads": 0,
+      "invariant_checks": 382822,
+      "clean_drops": 0
+    },
+    "committed_instructions": {
+      "system.cpu0.commitStats0.numInsts": 282391,
+      "system.cpu1.commitStats0.numInsts": 2027322,
+      "system.cpu2.commitStats0.numInsts": 282391,
+      "system.cpu3.commitStats0.numInsts": 2027322
+    }
+  },
+  "exclusive_small": {
+    "bridge.json": {
+      "requests": 33409,
+      "retries": 0,
+      "read_requests": 17231,
+      "write_requests": 16178,
+      "max_request_time_skew_ps": 0,
+      "max_outstanding": 3,
+      "exit_tick": 2583114000,
+      "exit_code": 0
+    },
+    "slc.json": {
+      "hits": 0,
+      "misses": 33408,
+      "evictions": 15665,
+      "dirty_writebacks": 4238,
+      "reads": 17231,
+      "writes": 16177,
+      "policy": "exclusive",
+      "promotions": 0,
+      "dirty_promotions": 0,
+      "clean_admissions": 11939,
+      "dirty_admissions": 4238,
+      "read_bypasses": 17231,
+      "upper_copy_bypasses": 0,
+      "shared_dirty_promotions": 0,
+      "shared_dirty_writebacks": 0,
+      "shared_promoted_writebacks": 0,
+      "shared_ram_rereads": 0,
+      "invariant_checks": 33408,
+      "clean_drops": 0
+    },
+    "committed_instructions": {
+      "system.cpu.commitStats0.numInsts": 282386
+    }
+  },
+  "exclusive_large": {
+    "bridge.json": {
+      "requests": 33410,
+      "retries": 0,
+      "read_requests": 17231,
+      "write_requests": 16179,
+      "max_request_time_skew_ps": 0,
+      "max_outstanding": 3,
+      "exit_tick": 1719461000,
+      "exit_code": 0
+    },
+    "slc.json": {
+      "hits": 12341,
+      "misses": 21067,
+      "evictions": 3,
+      "dirty_writebacks": 0,
+      "reads": 17231,
+      "writes": 16178,
+      "policy": "exclusive",
+      "promotions": 12341,
+      "dirty_promotions": 12313,
+      "clean_admissions": 390,
+      "dirty_admissions": 15787,
+      "read_bypasses": 4890,
+      "upper_copy_bypasses": 1,
+      "shared_dirty_promotions": 0,
+      "shared_dirty_writebacks": 0,
+      "shared_promoted_writebacks": 0,
+      "shared_ram_rereads": 0,
+      "invariant_checks": 33409,
+      "clean_drops": 0
+    },
+    "committed_instructions": {
+      "system.cpu.commitStats0.numInsts": 282386
+    }
+  },
+  "exclusive_slow": {
+    "bridge.json": {
+      "requests": 33409,
+      "retries": 0,
+      "read_requests": 17231,
+      "write_requests": 16178,
+      "max_request_time_skew_ps": 0,
+      "max_outstanding": 3,
+      "exit_tick": 4650834000,
+      "exit_code": 0
+    },
+    "slc.json": {
+      "hits": 0,
+      "misses": 33408,
+      "evictions": 15665,
+      "dirty_writebacks": 4238,
+      "reads": 17231,
+      "writes": 16177,
+      "policy": "exclusive",
+      "promotions": 0,
+      "dirty_promotions": 0,
+      "clean_admissions": 11939,
+      "dirty_admissions": 4238,
+      "read_bypasses": 17231,
+      "upper_copy_bypasses": 0,
+      "shared_dirty_promotions": 0,
+      "shared_dirty_writebacks": 0,
+      "shared_promoted_writebacks": 0,
+      "shared_ram_rereads": 0,
+      "invariant_checks": 33408,
+      "clean_drops": 0
+    },
+    "committed_instructions": {
+      "system.cpu.commitStats0.numInsts": 282386
+    }
+  },
+  "exclusive_depth1": {
+    "bridge.json": {
+      "requests": 33409,
+      "retries": 50,
+      "read_requests": 17231,
+      "write_requests": 16178,
+      "max_request_time_skew_ps": 0,
+      "max_outstanding": 1,
+      "exit_tick": 2583269000,
+      "exit_code": 0
+    },
+    "slc.json": {
+      "hits": 0,
+      "misses": 33408,
+      "evictions": 15665,
+      "dirty_writebacks": 4238,
+      "reads": 17231,
+      "writes": 16177,
+      "policy": "exclusive",
+      "promotions": 0,
+      "dirty_promotions": 0,
+      "clean_admissions": 11939,
+      "dirty_admissions": 4238,
+      "read_bypasses": 17231,
+      "upper_copy_bypasses": 0,
+      "shared_dirty_promotions": 0,
+      "shared_dirty_writebacks": 0,
+      "shared_promoted_writebacks": 0,
+      "shared_ram_rereads": 0,
+      "invariant_checks": 33408,
+      "clean_drops": 0
+    },
+    "committed_instructions": {
+      "system.cpu.commitStats0.numInsts": 282386
+    }
+  },
+  "exclusive_stress": {
+    "bridge.json": {
+      "requests": 156299,
+      "retries": 0,
+      "read_requests": 78673,
+      "write_requests": 77626,
+      "max_request_time_skew_ps": 0,
+      "max_outstanding": 3,
+      "exit_tick": 11733686000,
+      "exit_code": 0
+    },
+    "slc.json": {
+      "hits": 16386,
+      "misses": 139912,
+      "evictions": 53047,
+      "dirty_writebacks": 37007,
+      "reads": 78673,
+      "writes": 77625,
+      "policy": "exclusive",
+      "promotions": 16386,
+      "dirty_promotions": 8196,
+      "clean_admissions": 32422,
+      "dirty_admissions": 45203,
+      "read_bypasses": 62287,
+      "upper_copy_bypasses": 0,
+      "shared_dirty_promotions": 0,
+      "shared_dirty_writebacks": 0,
+      "shared_promoted_writebacks": 0,
+      "shared_ram_rereads": 0,
+      "invariant_checks": 156298,
+      "clean_drops": 0
+    },
+    "committed_instructions": {
+      "system.cpu.commitStats0.numInsts": 2027317
+    }
+  },
+  "exclusive_nine_control": {
+    "bridge.json": {
+      "requests": 21475,
+      "retries": 0,
+      "read_requests": 17237,
+      "write_requests": 4238,
+      "max_request_time_skew_ps": 0,
+      "max_outstanding": 1,
+      "exit_tick": 1719318000,
+      "exit_code": 0
+    },
+    "slc.json": {
+      "hits": 16585,
+      "misses": 4890,
+      "evictions": 15,
+      "dirty_writebacks": 0,
+      "reads": 17237,
+      "writes": 4238,
+      "policy": "nine",
+      "promotions": 0,
+      "dirty_promotions": 0,
+      "clean_admissions": 0,
+      "dirty_admissions": 0,
+      "read_bypasses": 0,
+      "upper_copy_bypasses": 0,
+      "shared_dirty_promotions": 0,
+      "shared_dirty_writebacks": 0,
+      "shared_promoted_writebacks": 0,
+      "shared_ram_rereads": 0,
+      "invariant_checks": 0,
+      "clean_drops": 0
+    },
+    "committed_instructions": {
+      "system.cpu.commitStats0.numInsts": 282386
+    }
+  }
+}

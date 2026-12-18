@@ -1,0 +1,25 @@
+Frontend:
+  impl: SST
+  clock_ratio: 1
+MemorySystem:
+  impl: GenericDRAM
+  clock_ratio: 1
+  DRAM:
+    impl: LPDDR5
+    org:
+      preset: LPDDR5_16Gb_x16
+      channel: 4
+      channel_width: 16
+      rank: ${ranks}
+    timing:
+      preset: ${preset}
+  Controller:
+    impl: Generic
+    Scheduler:
+      impl: FRFCFS
+    RefreshManager:
+      impl: AllBank
+    RowPolicy:
+      impl: OpenRowPolicy
+  AddrMapper:
+    impl: RoBaRaCoCh

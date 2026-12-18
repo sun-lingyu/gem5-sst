@@ -1,0 +1,12 @@
+{
+  "CPU_PROFILE": "baseline",
+  "NUM_CORES": 4,
+  "SLC_BYTES": 32768,
+  "SLC_POLICY": "exclusive",
+  "BRIDGE_DEPTH": 8,
+  "DRAM_MODEL": "LPDDR5X_9600",
+  "WORKLOAD_MODE": "all",
+  "programs": {
+    "shared": "multicore"
+  }
+}

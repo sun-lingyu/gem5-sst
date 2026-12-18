@@ -1,0 +1,150 @@
+--- a/src/dram/impl/LPDDR5.cpp
++++ b/src/dram/impl/LPDDR5.cpp
+@@ -18,14 +18,16 @@
+ 
+     inline static const std::map<std::string, std::vector<int>> timing_presets = {
+       //   name         rate   nBL  nCL  nRCD  nRPab  nRPpb   nRAS  nRC   nWR  nRTP nCWL nCCD nRRD nWTRS nWTRL nFAW  nPPD  nRFCab nRFCpb nREFI nPBR2PBR nPBR2ACT nCS,  tCK_ps
+-      {"LPDDR5_6400",  {6400,  4,   20,   15,    17,   15,     34,   30,   28,   4,  11,   4,   4,   5,    10,   16,  2,   -1,      -1,   -1,   -1,        -1,    2,   1250}},
++      // BL16 on a 4:1 WCK:CK link occupies two command clocks.
++      {"LPDDR5_6400",  {6400,  2,   20,   15,    17,   15,     34,   30,   28,   4,  11,   4,   4,   5,    10,   16,  2,   -1,      -1,   -1,   -1,        -1,    2,   1250}},
++      {"LPDDR5X_9600",  {9600,  2,   20,   15,    17,   15,     34,   30,   28,   4,  11,   4,   4,   5,    10,   16,  2,   -1,      -1,   -1,   -1,        -1,    2,   833}},
+     };
+ 
+ 
+   /************************************************
+    *                Organization
+    ***********************************************/   
+-    const int m_internal_prefetch_size = 8;
++    const int m_internal_prefetch_size = 16;  // One x16 BL16 command addresses 32 bytes.
+ 
+     inline static constexpr ImplDef m_levels = {
+       "channel", "rank", "bankgroup", "bank", "row", "column",    
+@@ -255,25 +257,11 @@
+         }
+         m_timing_vals("rate") = *dq;
+       }
+-      int tCK_ps = 1E6 / (m_timing_vals("rate") / 2);
++      // The command clock is one fourth of WCK, data transfers on both WCK edges.
++      int tCK_ps = static_cast<int>(std::lround(8.0e6 / m_timing_vals("rate")));
+       m_timing_vals("tCK_ps") = tCK_ps;
+ 
+       // Load the organization specific timings
+-      int dq_id = [](int dq) -> int {
+-        switch (dq) {
+-          case 16: return 0;
+-          default: return -1;
+-        }
+-      }(m_organization.dq);
+-
+-      int rate_id = [](int rate) -> int {
+-        switch (rate) {
+-          case 6400:  return 0;
+-          default:    return -1;
+-        }
+-      }(m_timing_vals("rate"));
+-
+-
+       // Refresh timings
+       // tRFC table (unit is nanosecond!)
+       constexpr int tRFCab_TABLE[4] = {
+@@ -308,6 +296,7 @@
+         }
+       }(m_organization.density);
+ 
++      if (density_id < 0) throw ConfigurationError("No refresh table for this LPDDR5 device density");
+       m_timing_vals("nRFCab")    = JEDEC_rounding(tRFCab_TABLE[density_id], tCK_ps);
+       m_timing_vals("nRFCpb")    = JEDEC_rounding(tRFCpb_TABLE[density_id], tCK_ps);
+       m_timing_vals("nPBR2PBR")  = JEDEC_rounding(tPBR2PBR_TABLE[density_id], tCK_ps);
+@@ -349,8 +338,8 @@
+ 
+           /*** Rank (or different BankGroup) ***/ 
+           // CAS <-> CAS
+-          {.level = "rank", .preceding = {"RD16", "RD16A"}, .following = {"RD16", "RD16A"}, .latency = V("nCCD")},
+-          {.level = "rank", .preceding = {"WR16", "WR16A"}, .following = {"WR16", "WR16A"}, .latency = V("nCCD")},
++          {.level = "rank", .preceding = {"RD16", "RD16A"}, .following = {"RD16", "RD16A"}, .latency = V("nBL16")},
++          {.level = "rank", .preceding = {"WR16", "WR16A"}, .following = {"WR16", "WR16A"}, .latency = V("nBL16")},
+           /// RD <-> WR, Minimum Read to Write, Assuming tWPRE = 1 tCK                          
+           {.level = "rank", .preceding = {"RD16", "RD16A"}, .following = {"WR16", "WR16A"}, .latency = V("nCL") + V("nBL16") + 2 - V("nCWL")},
+           /// WR <-> RD, Minimum Read after Write
+@@ -404,17 +393,17 @@
+ 
+       // Rank Actions
+       m_actions[m_levels["rank"]][m_commands["PREA"]] = Lambdas::Action::Rank::PREab<LPDDR5>;
+-      m_actions[m_levels["rank"]][m_commands["CASRD"]] = [] (Node* node, int cmd, int target_id, Clk_t clk) {
+-        node->m_final_synced_cycle = clk + m_timings["nCL"] + m_timings["nBL16"] + 1; 
+-      };
+-      m_actions[m_levels["rank"]][m_commands["CASWR"]] = [] (Node* node, int cmd, int target_id, Clk_t clk) {
+-        node->m_final_synced_cycle = clk + m_timings["nCWL"] + m_timings["nBL16"] + 1; 
+-      };
+-      m_actions[m_levels["rank"]][m_commands["RD16"]] = [] (Node* node, int cmd, int target_id, Clk_t clk) {
+-        node->m_final_synced_cycle = clk + m_timings["nCL"] + m_timings["nBL16"]; 
+-      };
+-      m_actions[m_levels["rank"]][m_commands["WR16"]] = [] (Node* node, int cmd, int target_id, Clk_t clk) {
+-        node->m_final_synced_cycle = clk + m_timings["nCWL"] + m_timings["nBL16"]; 
++      m_actions[m_levels["rank"]][m_commands["CASRD"]] = [this] (Node* node, int cmd, int target_id, Clk_t clk) {
++        node->m_final_synced_cycle = clk + m_timing_vals("nCL") + m_timing_vals("nBL16") + 1; 
++      };
++      m_actions[m_levels["rank"]][m_commands["CASWR"]] = [this] (Node* node, int cmd, int target_id, Clk_t clk) {
++        node->m_final_synced_cycle = clk + m_timing_vals("nCWL") + m_timing_vals("nBL16") + 1; 
++      };
++      m_actions[m_levels["rank"]][m_commands["RD16"]] = [this] (Node* node, int cmd, int target_id, Clk_t clk) {
++        node->m_final_synced_cycle = clk + m_timing_vals("nCL") + m_timing_vals("nBL16"); 
++      };
++      m_actions[m_levels["rank"]][m_commands["WR16"]] = [this] (Node* node, int cmd, int target_id, Clk_t clk) {
++        node->m_final_synced_cycle = clk + m_timing_vals("nCWL") + m_timing_vals("nBL16"); 
+       };
+       // Bank actions
+       m_actions[m_levels["bank"]][m_commands["ACT-1"]] = [] (Node* node, int cmd, int target_id, Clk_t clk) {
+@@ -458,9 +447,11 @@
+       m_preqs[m_levels["bank"]][m_commands["RD16"]] = [] (Node* node, int cmd, const AddrVec_t& addr_vec, Clk_t clk) {
+         switch (node->m_state) {
+           case m_states["Closed"]: return m_commands["ACT-1"];
+-          case m_states["Pre-Opened"]: return m_commands["ACT-2"];
++          case m_states["Pre-Opened"]:
++            // ACT-2 completes ACT-1 for the same row, even when requests interleave.
++            return node->m_row_state.count(addr_vec[m_levels["row"]]) ? m_commands["ACT-2"] : m_commands["PRE"];
+           case m_states["Opened"]: {
+-            if (node->m_row_state.find(0) != node->m_row_state.end()) {
++            if (node->m_row_state.find(addr_vec[m_levels["row"]]) != node->m_row_state.end()) {
+               Node* rank = node->m_parent_node->m_parent_node;
+               if (rank->m_final_synced_cycle < clk) {
+                 return m_commands["CASRD"];
+@@ -480,9 +471,11 @@
+       m_preqs[m_levels["bank"]][m_commands["WR16"]] = [] (Node* node, int cmd, const AddrVec_t& addr_vec, Clk_t clk) {
+         switch (node->m_state) {
+           case m_states["Closed"]: return m_commands["ACT-1"];
+-          case m_states["Pre-Opened"]: return m_commands["ACT-2"];
++          case m_states["Pre-Opened"]:
++            // ACT-2 completes ACT-1 for the same row, even when requests interleave.
++            return node->m_row_state.count(addr_vec[m_levels["row"]]) ? m_commands["ACT-2"] : m_commands["PRE"];
+           case m_states["Opened"]: {
+-            if (node->m_row_state.find(0) != node->m_row_state.end()) {
++            if (node->m_row_state.find(addr_vec[m_levels["row"]]) != node->m_row_state.end()) {
+               Node* rank = node->m_parent_node->m_parent_node;
+               if (rank->m_final_synced_cycle < clk) {
+                 return m_commands["CASWR"];
+@@ -504,16 +497,20 @@
+     void set_rowhits() {
+       m_rowhits.resize(m_levels.size(), std::vector<RowhitFunc_t<Node>>(m_commands.size()));
+ 
+-      m_rowhits[m_levels["bank"]][m_commands["RD16"]] = Lambdas::RowHit::Bank::RDWR<LPDDR5>;
+-      m_rowhits[m_levels["bank"]][m_commands["WR16"]] = Lambdas::RowHit::Bank::RDWR<LPDDR5>;
++      m_rowhits[m_levels["bank"]][m_commands["RD16"]] = [] (Node* node, int cmd, int target, Clk_t clk) {
++        return node->m_state != m_states["Pre-Opened"] && Lambdas::RowHit::Bank::RDWR<LPDDR5>(node, cmd, target, clk);
++      };
++      m_rowhits[m_levels["bank"]][m_commands["WR16"]] = m_rowhits[m_levels["bank"]][m_commands["RD16"]];
+     }
+ 
+ 
+     void set_rowopens() {
+       m_rowopens.resize(m_levels.size(), std::vector<RowhitFunc_t<Node>>(m_commands.size()));
+ 
+-      m_rowopens[m_levels["bank"]][m_commands["RD16"]] = Lambdas::RowOpen::Bank::RDWR<LPDDR5>;
+-      m_rowopens[m_levels["bank"]][m_commands["WR16"]] = Lambdas::RowOpen::Bank::RDWR<LPDDR5>;
++      m_rowopens[m_levels["bank"]][m_commands["RD16"]] = [] (Node* node, int cmd, int target, Clk_t clk) {
++        return node->m_state != m_states["Pre-Opened"] && Lambdas::RowOpen::Bank::RDWR<LPDDR5>(node, cmd, target, clk);
++      };
++      m_rowopens[m_levels["bank"]][m_commands["WR16"]] = m_rowopens[m_levels["bank"]][m_commands["RD16"]];
+     }
+ 
+ 

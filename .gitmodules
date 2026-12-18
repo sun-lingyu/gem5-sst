@@ -1,0 +1,15 @@
+[submodule "external/sst-core"]
+	path = external/sst-core
+	url = https://github.com/sstsimulator/sst-core.git
+	shallow = true
+[submodule "external/gem5"]
+	path = external/gem5
+	url = https://github.com/gem5/gem5.git
+	shallow = true
+[submodule "external/sst-elements"]
+	path = external/sst-elements
+	url = https://github.com/sun-lingyu/sst-elements-ext.git
+	shallow = true
+[submodule "external/ramulator2"]
+	path = external/ramulator2
+	url = https://github.com/CMU-SAFARI/ramulator2.git
