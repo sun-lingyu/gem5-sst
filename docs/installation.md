@@ -22,6 +22,8 @@ The CMake build produces `bin/libslctest.so` and static x86-64 guest programs in
 
 ## Backend selection
 
+Before loading an external library, [inspect its ELF metadata and runtime dependencies](vendor-inspection.md). The checker can run independently of the simulators.
+
 For a reviewed binary-only X86 build, follow the [isolated experiment](../experiments/binary-gem5/). Its launcher stages a separate provider and uses the installed SST stack.
 
 The default `GEM5_BACKEND=upstream` builds the official adapter and x86 guests. `GEM5_ROOT` and `GEM5_LIBRARY` apply to that provider. Preserve the backend selection for bootstrap, build and launch. Rebuild the adapter after switching to this revision.

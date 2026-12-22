@@ -20,6 +20,10 @@ The first command launches 15 isolated SST processes in batches of up to four. T
 
 The measurement spans gem5 startup's final statistics reset through the guest exit event. CPU cycles reflect each core's clock. Bridge timestamps use picoseconds. All cases require zero guest exit status and zero maximum request-time skew. These are simulator measurements. There is no native hardware timing reference.
 
+## Static library inspection
+
+The [binary compatibility check](vendor-inspection.md#reproduce-the-packaging-check) covers the original X86 library and two strip levels without starting the simulator.
+
 ## Policy checks
 
 All 15 tests require a graph containing the standard interface, cache and memory controller. The [backend validator](../tests/validate_backend.py) checks completion counts and zero pending requests. Fourteen cases exercise exclusive ownership. One single-core control uses ordinary StandardMem reads and writes and checks for reads hitting modified cache lines.

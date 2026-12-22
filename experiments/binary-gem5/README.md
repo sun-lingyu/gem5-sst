@@ -14,6 +14,8 @@ backend and the generic vendor stub retain their existing behavior.
 
 ## Run
 
+Use the [static inspection tool](../../docs/vendor-inspection.md) to identify the input profile and check the intended runtime before the smoke test.
+
 Use the checkout root on Linux x86-64. The default image is
 `gem5-sst:22.04`. Use an ASCII path without spaces, commas or colons. Set
 `SST_ROOT` to a dedicated installed SST prefix or use `install/sst`. If the
