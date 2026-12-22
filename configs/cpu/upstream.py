@@ -94,9 +94,12 @@ for i, cpu in enumerate(system.cpu):
     )
     cpu.createThreads()
 
-system.external = ExternalSlave(
-    port_type="sst_slc", port_data="cpu_memory", addr_ranges=system.mem_ranges
-)
+if os.environ.get("GEM5_BACKEND") == "binary-experiment":
+    system.external = OutgoingRequestBridge(physical_address_ranges=system.mem_ranges)
+else:
+    system.external = ExternalSlave(
+        port_type="sst_slc", port_data="cpu_memory", addr_ranges=system.mem_ranges
+    )
 system.external.port = system.membus.mem_side_ports
 system.system_port = system.membus.cpu_side_ports
 root = Root(full_system=False, system=system)

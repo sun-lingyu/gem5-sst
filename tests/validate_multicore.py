@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import configparser
 import json
+import os
 import pathlib
 import re
 import sys
@@ -42,7 +43,15 @@ for name in ("concurrent", "sharing", "large", "small", "depth1", "slow", "mixed
     assert c["system.l3bus"]["mem_side_ports"] == "system.l3.cpu_side"
     for cache in ("system.l2", "system.l3"):
         assert c[cache].getboolean("writeback_clean")
-    assert c["system.external"]["port_type"] == "sst_slc"
+    external = c["system.external"]
+    if os.environ.get("GEM5_BACKEND") == "binary-experiment":
+        assert external["type"] == "OutgoingRequestBridge"
+        assert external["physical_address_ranges"] == "0:536870912"
+        assert external["port"] == "system.membus.mem_side_ports[8]"
+        assert "BINARY_BACKEND init_accesses=" in log
+    else:
+        assert external["type"] == "ExternalSlave"
+        assert external["port_type"] == "sst_slc"
     mappings = json.loads((d / "shared_mapping.json").read_text())
     assert len(mappings) == 4 and len({x["pid"] for x in mappings}) == 4
     assert all(

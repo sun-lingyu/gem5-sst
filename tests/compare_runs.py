@@ -42,6 +42,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
+    parser.add_argument(
+        "--binary-port", action="store_true",
+        help="Compare upstream against the binary experiment with two renamed bus counters",
+    )
     args = parser.parse_args()
     if args.before.samefile(args.after):
         parser.error("Supply two distinct batches")
@@ -49,6 +53,17 @@ def main():
     for name in CASES:
         old = measurements(args.before / name)
         new = measurements(args.after / name)
+        if args.binary_port:
+            # The outgoing port omits the terminal ".port" in these two labels.
+            # Keep values, spacing, descriptions and every other row intact.
+            for key in ("pktCount", "pktSize"):
+                label = f"system.membus.{key}_system.l3.mem_side_port::system.external"
+                rows = new["stats.txt"]
+                matches = [i for i, line in enumerate(rows) if line.split()[0] == label]
+                if len(matches) != 1:
+                    raise ValueError(f"Expected one {label} in {name}")
+                i = matches[0]
+                rows[i] = label + ".port" + rows[i][len(label):]
         changed = [key for key in old if old[key] != new[key]]
         if changed:
             mismatches[name] = changed

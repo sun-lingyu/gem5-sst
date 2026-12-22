@@ -4,6 +4,8 @@ The [C header](../src/bridge/backend.h) defines ABI version 1. The host is the c
 
 ## Ownership
 
+The [binary-only experiment](../experiments/binary-gem5/) also implements this contract. Its build-specific adapter runs through a dedicated isolated launcher.
+
 | Layer | Responsibilities |
 |---|---|
 | [SST component](../src/sst/cpu_component.cc) | SST links, StandardMem translation, cache policy, backed functional memory, drain and reports |
