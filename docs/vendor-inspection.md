@@ -21,7 +21,9 @@ scripts/vendor/inspect.sh --docker "$lib"
 scripts/vendor/inspect.sh "$lib"
 ```
 
-Open `report.md` in the printed host report directory. Use `report.json`
+Open `report.md` in the printed host report directory. Follow the
+[report interpretation guide](reading-vendor-reports.md) for field definitions,
+worked examples and next steps. Use `report.json`
 for automation. The files linked at the bottom of the report include the
 original ELF metadata, sorted dynamic names and demangled exports. Treat
 these reports as potentially sensitive. The default output is under the

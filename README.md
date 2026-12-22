@@ -19,7 +19,7 @@ Look for `MULTICORE_RESULT cores=4 mode=all total_errors=0 PASS`. Each case prin
 
 ## CPU backend
 
-Inspect a supplied library with `scripts/vendor/inspect.sh --docker /path/to/libgem5_opt.so`. The [static compatibility guide](docs/vendor-inspection.md) explains the Markdown and JSON reports.
+Inspect a supplied library with `scripts/vendor/inspect.sh --docker /path/to/libgem5_opt.so`. See [how to run the inspection](docs/vendor-inspection.md) and [how to interpret the report](docs/reading-vendor-reports.md).
 
 The [binary-only gem5 experiment](experiments/binary-gem5/) runs one reviewed X86 shared library with SST without a gem5 source tree or headers. It has its own isolated launcher, smoke test and regression comparison.
 

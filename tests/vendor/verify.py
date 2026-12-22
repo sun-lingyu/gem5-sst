@@ -25,6 +25,10 @@ def inspect(path, docker, expected=0, strict=False):
     data = json.loads((dest / "report.json").read_text())
     text = (dest / "report.md").read_text()
     assert data["verdict"] in text and data["sha256"] in text and not data["runtime_tested"]
+    guide = "docs/reading-vendor-reports.md"
+    assert (ROOT / guide).is_file()
+    link = f"[How to read this report](https://github.com/sun-lingyu/gem5-sst/blob/main/{guide})"
+    assert text.count(link) == 1 and link in text.split("## Build and packaging")[0]
     assert all((dest / name).is_file() for name in ("sections.txt", "exports.txt", "versions.txt"))
     return dest, data
 

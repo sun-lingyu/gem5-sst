@@ -1,6 +1,9 @@
 """Render the static findings without exposing raw ELF text as Markdown."""
 
 
+GUIDE_URL = "https://github.com/sun-lingyu/gem5-sst/blob/main/docs/reading-vendor-reports.md"
+
+
 def cell(value):
     if value is None:
         return "Unavailable"
@@ -13,6 +16,7 @@ def cell(value):
 def markdown(r):
     symbols = r["symbols"]
     rows = ["# gem5 binary compatibility", "", f"**{r['verdict']}** for {cell(r['file'])}.",
+            "", f"[How to read this report]({GUIDE_URL})",
             "", "This static check targets the experimental binary-only X86 provider. "
             "Runtime behavior and guest ISA remain unverified.", ""]
     if r["findings"]:
