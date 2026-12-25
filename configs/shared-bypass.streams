@@ -1,4 +1,5 @@
-version 2
-stream 1 ways=all quota=max priority=128 read=always write=always
+version 3
+partition 1 ways=all quota=max
+stream 1 partition=1 priority=128 read=always write=always
 cpu_default 1
 range 1 0x10000000 0x1000000 0

@@ -78,19 +78,24 @@ Run `tests/streams.sh` for selective and full bypass checks.
 
 Each `range 1 BASE BYTES ID` record binds a half-open interval. Use decimal
 or `0x` values, 64-byte alignment, no overlap, and IDs 0 through 65535.
-In a version 2 file, `cpu_default ID` sets the fallback (zero when omitted).
+In a version 3 file, `cpu_default ID` sets the fallback (zero when omitted).
 ID 0 and uncacheable requests bypass. Each positive ID needs one global
 policy. Without a file the CPU uses the built-in stream 1.
 
 ```text
-version 2
-stream 1 ways=0x3 quota=24 priority=128 read=always write=never victim=dirty_only
+version 3
+partition 9 ways=0x3 quota=24
+stream 1 partition=9 priority=128 read=always write=never victim=dirty_only
 cpu_default 1
 range 1 0x10000000 0x1000000 0
 ```
 
-The bitmap restricts allocation. The quota counts lines across the whole
-SLC. Only equal or lower priorities can be displaced. Read/write options
+The partition bitmap restricts allocation. The quota covers all streams
+in that partition across the SLC. At quota, replacement requires a victim
+in the same partition. Priority stays on the stream and applies to every
+victim. Only equal or lower priorities can be displaced. Version 2 files
+use one private partition per stream. See `partition-occupancy.csv` for
+the combined peak. Read/write options
 apply to ordinary misses. Exclusive last-copy admissions use the optional
 `victim` field (always, dirty_only or never). The external runner can pass
 the same records via `SLC_STREAM_CONFIG`. Mappings stay fixed for a run.
