@@ -113,20 +113,6 @@ Choose `SLC_REPLACEMENT=drrip` for dynamic RRIP. Optional environment
 variables are RRPV_BITS, DRRIP_LEADER_SETS, DRRIP_PSEL_BITS, BRRIP_THROTTLE
 and REPLACEMENT_SEED. See the [policy and CSV reference](external/sst-elements/src/sst/elements/memHierarchy/datastream/README.md).
 
-### Changing policies during a run
-
-```bash
-WRITE_ALLOCATE_MODE=write_validate SLC_STREAM_UPDATES="$(cat configs/runtime.updates)" \
-  scripts/run.sh --stream-config configs/shared-bypass.streams
-```
-
-The example temporarily disables new allocations in partition 1, then
-opens two ways with a 100-line quota. Each `at_ns` block is an atomic
-update. New requests wait while existing transactions drain. Resident
-lines remain valid and dirty CPU promotions retain their ownership rules.
-See `SLC_UPDATE` in the console and `partition-updates.csv` in the result.
-The address map, stream bindings and hardware fill mode remain fixed.
-
 Exclusive bypass discards clean victims locally and writes dirty data
 through to the backed controller. Ordinary CPU L1/L2/L3 operation continues.
 `cpu-streams.csv` counts payload requests including local clean drops and

@@ -37,9 +37,6 @@ def create_cpu(out):
     if capacity <= 0 or capacity % 256:
         raise ValueError("SLC capacity must be a positive multiple of 256 bytes")
     interface = create_cpu_port(out, exclusive=exclusive)
-    if os.environ.get("SLC_STREAM_UPDATES"):
-        updates = sst.Component("slc_updates", "memHierarchy.streamUpdates")
-        updates.addParam("schedule", os.environ["SLC_STREAM_UPDATES"])
     slc = sst.Component("shared_slc", "memHierarchy.Cache")
     slc.addParams(
         {

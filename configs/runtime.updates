@@ -1,6 +1,0 @@
-at_ns 500000
-stream 1 write=dirty_only
-partition 1 quota=0 ways=0x1
-at_ns 1000000
-partition 1 quota=100 ways=0x3
-stream 1 write=all
