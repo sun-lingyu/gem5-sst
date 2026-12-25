@@ -74,14 +74,19 @@ class Gem5 : public SST::Component, private cpu_bridge::Bridge {
             ++sharedRereads;
     }
 
+    uint16_t streamFor(uint64_t addr, bool cacheable) {
+        if (!cacheable) return 0;
+        return streams.regions[requester].match(addr, streams.mapped("cpu_default"));
+    }
+
     void issue(uint64_t line) {
         auto id = lines.at(line).front();
         if (!ready.erase(id))
             return;
         auto *t = &flight.at(id);
         using namespace ExclusiveCPU;
-        const DataStream::StreamTag tag{requester, streams.regions[requester].match(line)};
-        const bool skip = streams.policies.lookup(tag).bypass || !t->cacheable;
+        const DataStream::StreamTag tag{requester, streamFor(line, t->cacheable)};
+        const bool skip = tag.stream == 0;
         auto& counts = (*ledger)[tag];
         counts.issue(t->size, skip);
         if (exclusive && t->write && t->eviction && !t->cachedAbove && skip) {
@@ -155,7 +160,7 @@ class Gem5 : public SST::Component, private cpu_bridge::Bridge {
         } else if (!dynamic_cast<Mem::WriteResp *>(response))
             throw std::runtime_error("Missing write ack");
         auto& tag = dynamic_cast<DataStream::Metadata&>(*response).tag;
-        if (tag.requester != requester || tag.stream != streams.regions[requester].match(t->addr))
+        if (tag.requester != requester || tag.stream != streamFor(t->addr, t->cacheable))
             throw std::logic_error("Wrong stream on CPU completion");
         ++(*ledger)[tag].completed;
         delete response;
@@ -198,8 +203,8 @@ class Gem5 : public SST::Component, private cpu_bridge::Bridge {
             return;
         }
         auto &d = *domain;
-        if (requests != completed + notices || completed != sent || cleanIssued != d.clean ||
-            dirtyIssued != d.dirty || dirtyReceived != d.dirtyPromotions || !lines.empty() ||
+        if (requests != completed + notices || completed != sent || cleanIssued != d.clean + d.refusedClean ||
+            dirtyIssued != d.dirty + d.refusedDirty || dirtyReceived != d.dirtyPromotions || !lines.empty() ||
             !d.admissions.empty() || !responsesEmpty())
             throw std::runtime_error("Unbalanced StandardMem path at exit");
         std::ofstream f(outdir + "/slc.json");

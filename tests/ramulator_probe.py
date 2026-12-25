@@ -11,6 +11,7 @@ probe = sst.Component("probe", "victimtest.Probe")
 probe.addParam("endpoint", endpoint)
 interface = probe.setSubComponent("memory", "memHierarchy.standardInterface")
 cache = sst.Component("victims", "memHierarchy.Cache")
+cache.addParam("stream_config", "version 2\nstream 65535 ways=all quota=max priority=128 read=always write=always")
 cache.addParams(dict(
     cache_type="inclusive" if endpoint else "exclusive",
     L1=int(endpoint), functional_cpu=endpoint, coherence_protocol="none",

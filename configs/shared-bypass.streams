@@ -1,3 +1,4 @@
-# The 16 MiB shared mapping in the multicore guests.
-range 1 0x10000000 0x1000000 65535
-policy 1 65535 1
+version 2
+stream 1 ways=all quota=max priority=128 read=always write=always
+cpu_default 1
+range 1 0x10000000 0x1000000 0

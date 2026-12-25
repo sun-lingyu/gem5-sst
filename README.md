@@ -78,10 +78,25 @@ Run `tests/streams.sh` for selective and full bypass checks.
 
 Each `range 1 BASE BYTES ID` record binds a half-open interval. Use decimal
 or `0x` values, 64-byte alignment, no overlap, and IDs 0 through 65535.
-Unmatched addresses use ID 0. `policy 1 ID 1` bypasses the SLC. The default
-or `policy 1 ID 0` keeps the existing protocol. Bypass cannot turn an
-uncacheable operation into a cacheable one. The external runner can pass the
-same records via `SLC_STREAM_CONFIG`. All mappings stay fixed for a run.
+In a version 2 file, `cpu_default ID` sets the fallback (zero when omitted).
+ID 0 and uncacheable requests bypass. Each positive ID needs one global
+policy. Without a file the CPU uses the built-in stream 1.
+
+```text
+version 2
+stream 1 ways=0x3 quota=24 priority=128 read=always write=never victim=dirty_only
+cpu_default 1
+range 1 0x10000000 0x1000000 0
+```
+
+The bitmap restricts allocation. The quota counts lines across the whole
+SLC. Only equal or lower priorities can be displaced. Read/write options
+apply to ordinary misses. Exclusive last-copy admissions use the optional
+`victim` field (always, dirty_only or never). The external runner can pass
+the same records via `SLC_STREAM_CONFIG`. Mappings stay fixed for a run.
+Choose `SLC_REPLACEMENT=drrip` for dynamic RRIP. Optional environment
+variables are RRPV_BITS, DRRIP_LEADER_SETS, DRRIP_PSEL_BITS, BRRIP_THROTTLE
+and REPLACEMENT_SEED. See the [policy and CSV reference](external/sst-elements/src/sst/elements/memHierarchy/datastream/README.md).
 
 Exclusive bypass discards clean victims locally and writes dirty data
 through to the backed controller. Ordinary CPU L1/L2/L3 operation continues.

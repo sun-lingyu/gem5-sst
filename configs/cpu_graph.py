@@ -49,7 +49,11 @@ def create_cpu(out):
             "cache_line_size": 64,
             "cache_size": f"{capacity}B",
             "associativity": 4,
-            "replacement_policy": "lru",
+            "replacement_policy": os.environ.get("SLC_REPLACEMENT", "lru"),
+            "stream_config": os.environ.get("SLC_STREAM_CONFIG", ""),
+            **{key: int(os.environ[key.upper()]) for key in
+               ("rrpv_bits", "drrip_leader_sets", "drrip_psel_bits", "brrip_throttle", "replacement_seed")
+               if key.upper() in os.environ},
             "mshr_num_entries": int(os.environ.get("SLC_MSHRS", "16")),
         }
     )

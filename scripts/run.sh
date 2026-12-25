@@ -3,6 +3,7 @@ set -euo pipefail
 if (( $# )); then
     [[ $# == 2 && $1 == --stream-config && -r $2 ]] || { echo "Usage: $0 [--stream-config FILE]" >&2; exit 2; }
     SLC_STREAM_CONFIG=$(cat -- "$2")
+    [[ -n $SLC_STREAM_CONFIG ]] || { echo "Empty stream configuration" >&2; exit 2; }
     export SLC_STREAM_CONFIG
 fi
 cd "$(dirname "$0")/.."
