@@ -7,12 +7,29 @@ import sst
 
 sst.setProgramOption("timebase", "1ps")
 endpoint = os.environ["TEST_CPU_ENDPOINT"] == "1"
-probe = sst.Component("probe", "victimtest.Probe")
-probe.addParam("endpoint", endpoint)
+hardware = os.environ["TEST_ALLOCATE"]
+if os.environ.get("TEST_PARTIAL") == "1":
+    probe = sst.Component("probe", "victimtest.WriteProbe")
+    probe.addParams(dict(hardware=hardware, mode="all", victims=False))
+    streams = """version 3
+partition 1 ways=1 quota=1
+partition 2 ways=0 quota=1
+stream 1 partition=1 priority=128 read=always write=all
+stream 2 partition=2 priority=128 read=always write=all
+stream 3 partition=1 priority=128 read=full_line_only write=never
+stream 4 partition=1 priority=128 read=never write=never
+"""
+else:
+    probe = sst.Component("probe", "victimtest.Probe")
+    probe.addParam("endpoint", endpoint)
+    streams = """version 3
+partition 65535 ways=all quota=max
+stream 65535 partition=65535 priority=128 read=always write=all
+"""
 interface = probe.setSubComponent("memory", "memHierarchy.standardInterface")
 cache = sst.Component("victims", "memHierarchy.Cache")
-cache.addParam("stream_config", "version 3\npartition 65535 ways=all quota=max\nstream 65535 partition=65535 priority=128 read=always write=always")
 cache.addParams(dict(
+    stream_config=streams, write_allocate_mode=hardware,
     cache_type="inclusive" if endpoint else "exclusive",
     L1=int(endpoint), functional_cpu=endpoint, coherence_protocol="none",
     cache_frequency="1GHz", access_latency_cycles=3, cache_line_size=64,

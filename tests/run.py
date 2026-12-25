@@ -41,6 +41,7 @@ def settings(name):
         NUM_CORES=5 if five else 1 if single else 4,
         SLC_BYTES=12582912 if five else 32768 if single else 524288,
         SLC_POLICY="exclusive",
+        WRITE_ALLOCATE_MODE="fetch_on_write",
         DRAM_MODEL="LPDDR5X_9600",
         BRIDGE_DEPTH=8,
         PROGRAM="multicore5" if five else "memory" if single else "multicore",

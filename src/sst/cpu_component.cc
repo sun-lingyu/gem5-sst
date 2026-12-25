@@ -111,9 +111,9 @@ class Gem5 : public SST::Component, private cpu_bridge::Bridge {
                 else
                     ++cleanIssued;
             }
-            uint32_t flags = Cpu | (t->eviction ? Eviction : 0) | (t->dirty ? Dirty : 0) |
+            uint32_t flags = (exclusive ? Cpu : 0) | (t->eviction ? Eviction : 0) | (t->dirty ? Dirty : 0) |
                              (t->cachedAbove ? CachedAbove : 0);
-            req = new Tagged::Write(tag, t->addr, t->size, t->data, false, exclusive ? flags : 0);
+            req = new Tagged::Write(tag, t->addr, t->size, t->data, false, flags);
         } else
             req = new Tagged::Read(tag, t->addr, t->size, exclusive ? Cpu : 0);
         if (skip)

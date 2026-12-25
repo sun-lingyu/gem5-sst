@@ -73,7 +73,7 @@ in a compatible build and runtime environment. Standalone defaults are unchanged
 
 No guest changes are needed. CPU requester 1 matches static physical byte
 ranges at the bridge, including upper-cache evictions. Try the existing
-shared mapping with `WORKLOAD_MODE=sharing scripts/run.sh --stream-config configs/shared-bypass.streams`.
+shared mapping with `WRITE_ALLOCATE_MODE=fetch_on_write WORKLOAD_MODE=sharing scripts/run.sh --stream-config configs/shared-bypass.streams`.
 Run `tests/streams.sh` for selective and full bypass checks.
 
 Each `range 1 BASE BYTES ID` record binds a half-open interval. Use decimal
@@ -85,7 +85,7 @@ policy. Without a file the CPU uses the built-in stream 1.
 ```text
 version 3
 partition 9 ways=0x3 quota=24
-stream 1 partition=9 priority=128 read=always write=never victim=dirty_only
+stream 1 partition=9 priority=128 read=always write=dirty_only
 cpu_default 1
 range 1 0x10000000 0x1000000 0
 ```
@@ -95,10 +95,20 @@ in that partition across the SLC. At quota, replacement requires a victim
 in the same partition. Priority stays on the stream and applies to every
 victim. Only equal or lower priorities can be displaced. Version 2 files
 use one private partition per stream. See `partition-occupancy.csv` for
-the combined peak. Read/write options
-apply to ordinary misses. Exclusive last-copy admissions use the optional
-`victim` field (always, dirty_only or never). The external runner can pass
+the combined peak.
+
+`read` accepts `always` (default), `full_line_only` and `never`. Exclusive
+read misses still skip allocation. `write` controls ordinary stores and
+last-copy admissions together. Use `all` (default), `dirty_only` to reject
+clean writebacks, `full_line_only` to reject partial stores or `never` to
+reject all write misses. Replace `write=always` with `write=all` and use
+`write=dirty_only` for the old Exclusive dirty-only victim configuration.
+Remove the separate `victim` field. The external runner can pass
 the same records via `SLC_STREAM_CONFIG`. Mappings stay fixed for a run.
+Standalone runs require `WRITE_ALLOCATE_MODE`. Choose `fetch_on_write`,
+`lazy_fetch_on_read` or `write_validate` for the entire SLC.
+A full-line write needs no old data under any of these modes.
+
 Choose `SLC_REPLACEMENT=drrip` for dynamic RRIP. Optional environment
 variables are RRPV_BITS, DRRIP_LEADER_SETS, DRRIP_PSEL_BITS, BRRIP_THROTTLE
 and REPLACEMENT_SEED. See the [policy and CSV reference](external/sst-elements/src/sst/elements/memHierarchy/datastream/README.md).

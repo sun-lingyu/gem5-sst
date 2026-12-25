@@ -44,6 +44,17 @@ Synchronous functional access visits the backed memory, outstanding victims and 
 
 ## NINE control
 
-The `nine` control permits copies in both the upper gem5 caches and the SLC. It sends ordinary StandardMem reads and writes without the victim protocol flags. The SST endpoint is configured with `L1=1`, `cache_type=inclusive` and `coherence_protocol=none`. The L1 setting selects the controller that handles StandardMem writes. Its inclusion setting is local to SST. The gem5 caches are outside that hierarchy and receive no SST inclusion invalidations.
+The `nine` control permits copies in both the upper gem5 caches and the SLC. It sends StandardMem reads and writes. Data-bearing evictions carry the eviction and dirty indicators for admission. The exclusive ownership flag stays clear. The SST endpoint is configured with `L1=1`, `cache_type=inclusive` and `coherence_protocol=none`. The L1 setting selects the controller that handles StandardMem writes. Its inclusion setting is local to SST. The gem5 caches are outside that hierarchy and receive no SST inclusion invalidations.
 
 The optional `functional_cpu` hook exposes resident endpoint lines and dirty writebacks for synchronous inspection and updates. The memory controller supplies the backing-store hook for both policies. The endpoint retains a line on a hit and returns no victim ownership flag. Use the native counters in `sst_stats.csv` for this policy. CPU coherence stays inside gem5.
+
+## Whole-line write timing
+
+Run \`tests/ramulator-probe.sh\` with the 1 ps timebase. The NINE probe
+writes a complete 64-byte line, performs a functional update and reads
+the result. The old probe at Elements 6b824de8 used the generic untagged
+path and issued two 32-byte LPDDR reads in 65 ns of simulated time.
+The tagged endpoint uses the same payload and links, skips both reads
+and finishes in 12 ns. The Exclusive control stays at 22 reads and
+656 ns. These are probe completion times. Application timing depends on
+the requests that actually reach the cache after splitting.

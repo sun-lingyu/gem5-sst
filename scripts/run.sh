@@ -6,6 +6,10 @@ if (( $# )); then
     [[ -n $SLC_STREAM_CONFIG ]] || { echo "Empty stream configuration" >&2; exit 2; }
     export SLC_STREAM_CONFIG
 fi
+case "${WRITE_ALLOCATE_MODE:-}" in
+    fetch_on_write|lazy_fetch_on_read|write_validate) ;;
+    *) echo "Set WRITE_ALLOCATE_MODE to fetch_on_write, lazy_fetch_on_read or write_validate" >&2; exit 2 ;;
+esac
 cd "$(dirname "$0")/.."
 if [[ ${GEM5_BACKEND:-upstream} == vendor ]]; then
     echo "Vendor backend unavailable: no verified library profile or adapter installed" >&2

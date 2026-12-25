@@ -40,7 +40,7 @@ The isolated build uses `build/adapter-vendor` and installs only `bin/vendor/lib
 ## Smoke test
 
 ```bash
-NUM_CORES=1 PROGRAM="$PWD/bin/memory" scripts/run.sh
+WRITE_ALLOCATE_MODE=fetch_on_write NUM_CORES=1 PROGRAM="$PWD/bin/memory" scripts/run.sh
 ```
 
 Read `console.log` in the printed directory for `CHECKSUM` and `GEM5_EXIT`. Inspect `bridge.json` for the guest exit code. See [validation](validation.md) for automated checks.

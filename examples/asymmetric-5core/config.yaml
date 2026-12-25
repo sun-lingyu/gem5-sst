@@ -3,6 +3,7 @@
   "NUM_CORES": 5,
   "SLC_BYTES": 12582912,
   "SLC_POLICY": "exclusive",
+  "WRITE_ALLOCATE_MODE": "fetch_on_write",
   "BRIDGE_DEPTH": 8,
   "DRAM_MODEL": "LPDDR5X_9600",
   "WORKLOAD_MODE": "all",

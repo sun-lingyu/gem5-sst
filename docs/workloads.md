@@ -17,8 +17,8 @@ Each launcher loads the adjacent `config.yaml`. Use the JSON subset of YAML 1.2 
 ## Single core
 
 ```bash
-NUM_CORES=1 PROGRAM="$PWD/bin/memory" scripts/run.sh
-NUM_CORES=1 PROGRAM="$PWD/bin/exclusive" SLC_BYTES=524288 scripts/run.sh
+WRITE_ALLOCATE_MODE=fetch_on_write NUM_CORES=1 PROGRAM="$PWD/bin/memory" scripts/run.sh
+WRITE_ALLOCATE_MODE=fetch_on_write NUM_CORES=1 PROGRAM="$PWD/bin/exclusive" SLC_BYTES=524288 scripts/run.sh
 ```
 
 The first run verifies a checksum. The stress program exercises dirty promotions, eviction and clean admission. For a control run, set `SLC_POLICY=nine`.
@@ -26,11 +26,11 @@ The first run verifies a checksum. The stress program exercises dirty promotions
 ## Four cores
 
 ```bash
-scripts/run.sh
-WORKLOAD_MODE=concurrent scripts/run.sh
-WORKLOAD_MODE=sharing SLC_BYTES=524288 scripts/run.sh
-BRIDGE_DEPTH=1 SLC_BYTES=524288 scripts/run.sh
-CPU_PROGRAMS='["bin/memory","bin/exclusive","bin/memory","bin/exclusive"]' scripts/run.sh
+WRITE_ALLOCATE_MODE=fetch_on_write scripts/run.sh
+WRITE_ALLOCATE_MODE=fetch_on_write WORKLOAD_MODE=concurrent scripts/run.sh
+WRITE_ALLOCATE_MODE=fetch_on_write WORKLOAD_MODE=sharing SLC_BYTES=524288 scripts/run.sh
+WRITE_ALLOCATE_MODE=fetch_on_write BRIDGE_DEPTH=1 SLC_BYTES=524288 scripts/run.sh
+WRITE_ALLOCATE_MODE=fetch_on_write CPU_PROGRAMS='["bin/memory","bin/exclusive","bin/memory","bin/exclusive"]' scripts/run.sh
 ```
 
 The default program partitions shared data across four processes. The concurrent case exercises parallel access. The sharing case adds ordered handoffs. The default `all` mode also migrates data between owners and checks it after cache pressure. The mixed run checks independent programs with one executable per core.

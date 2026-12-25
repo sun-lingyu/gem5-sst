@@ -31,7 +31,7 @@ fi
 sha256sum libgem5_opt.so bin/* experiment/* examples/*/*.c src/*/* configs/*.py configs/cpu/*.py > inputs.sha256
 
 if [[ ${1:-} != --full ]]; then
-    NUM_CORES=1 PROGRAM="$PWD/bin/memory" RESULT_DIR="$PWD/results/smoke" \
+    WRITE_ALLOCATE_MODE=fetch_on_write NUM_CORES=1 PROGRAM="$PWD/bin/memory" RESULT_DIR="$PWD/results/smoke" \
         timeout 120 scripts/run.sh
     grep -Fx 'CHECKSUM actual=3421753344 expected=3421753344 PASS' results/smoke/console.log
     python3 -B - <<'PY'

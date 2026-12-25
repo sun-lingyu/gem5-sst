@@ -50,6 +50,7 @@ def create_cpu(out):
             "cache_size": f"{capacity}B",
             "associativity": 4,
             "replacement_policy": os.environ.get("SLC_REPLACEMENT", "lru"),
+            "write_allocate_mode": os.environ["WRITE_ALLOCATE_MODE"],
             "stream_config": os.environ.get("SLC_STREAM_CONFIG", ""),
             **{key: int(os.environ[key.upper()]) for key in
                ("rrpv_bits", "drrip_leader_sets", "drrip_psel_bits", "brrip_throttle", "replacement_seed")

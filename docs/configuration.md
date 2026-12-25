@@ -4,6 +4,7 @@ Set environment variables on `scripts/run.sh`. The [SST graph](../configs/standa
 
 | Variable | Default | Meaning |
 |---|---|---|
+| `WRITE_ALLOCATE_MODE` | Required | One SLC mode, `fetch_on_write`, `lazy_fetch_on_read` or `write_validate` |
 | `CPU_PROFILE` | `baseline` | Also accepts `asymmetric-5core` |
 | `NUM_CORES` | 4 or 5 by profile | Positive count, exactly five for the asymmetric preset |
 | `PROGRAM` | `bin/multicore` or `bin/multicore5` | Executable for every process |
@@ -33,6 +34,6 @@ Cores 1–4 of the five-core preset connect directly to the shared L3 bus. The p
 
 The default preset models four x16 channels, two ranks of 16-Gibit devices per channel, BL16 and a 4:1 WCK to CK ratio. The [LPDDR5 template](../configs/ramulator2/lpddr5.yaml.in) defines the 16 GiB organization. The CPU can address the low 512 MiB. Both presets use FR-FCFS scheduling, open rows, all-bank refresh and RoBaRaCoCh address mapping. The 9600 timing is an extrapolation, with no hardware calibration.
 
-SST uses a fixed 1 ps timebase. The 1200 MHz memory controller runs at a rounded period of 833 ps. The 800 MHz control uses 1250 ps. The SLC clock remains at 1 GHz. For the slower preset run `DRAM_MODEL=LPDDR5_6400 scripts/run.sh`. The fixed service delay setting has been retired.
+SST uses a fixed 1 ps timebase. The 1200 MHz memory controller runs at a rounded period of 833 ps. The 800 MHz control uses 1250 ps. The SLC clock remains at 1 GHz. For the slower preset run `WRITE_ALLOCATE_MODE=fetch_on_write DRAM_MODEL=LPDDR5_6400 scripts/run.sh`. The fixed service delay setting has been retired.
 
 Ramulator totals count accepted 32-byte transfers. The memory controller's latency counters measure line requests in controller cycles, including the write acceptance delay. The reported totals exclude any future writeback of lines still resident at exit.

@@ -30,8 +30,8 @@ All 15 tests require a graph containing the standard interface, cache and memory
 
 ```bash
 scripts/env.sh external/sst-elements/src/sst/elements/memHierarchy/tests/exclusive/run.sh
-SLC_MSHRS=2 WORKLOAD_MODE=concurrent scripts/run.sh
-NUM_CORES=1 PROGRAM="$PWD/bin/memory" SLC_POLICY=nine SLC_BYTES=524288 scripts/run.sh
+WRITE_ALLOCATE_MODE=fetch_on_write SLC_MSHRS=2 WORKLOAD_MODE=concurrent scripts/run.sh
+WRITE_ALLOCATE_MODE=fetch_on_write NUM_CORES=1 PROGRAM="$PWD/bin/memory" SLC_POLICY=nine SLC_BYTES=524288 scripts/run.sh
 ```
 
 The first command checks exclusive transfers, writeback races and retry pressure. Its second probe checks a functional read of dirty endpoint data, a one-byte functional update and a subsequent timed read with the line retained. The other commands exercise MSHR pressure and the single-core control. Inspect `slc.json` for bridge-level completion and `sst_stats.csv` for native per-component statistics. CPU statistics stop at guest exit. The bridge also checks completion during the final drain.
