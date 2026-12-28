@@ -2,6 +2,8 @@
 #include <sst/core/component.h>
 #include <sst/core/link.h>
 #include <sst/core/event.h>
+#include <sst/core/interfaces/stringEvent.h>
+#include "private_memory.hh"
 #include <sst/core/interfaces/stdMem.h>
 #include <sst/elements/memHierarchy/exclusive.h>
 #include <sst/elements/memHierarchy/datastream/stream.h>
@@ -32,7 +34,18 @@ class Gem5 : public SST::Component, private cpu_bridge::Bridge {
     using Tagged = DataStream::Requests<Mem>;
     static constexpr DataStream::RequesterId requester = 1;
     DataStream::Config streams;
-    DataStream::Ledger *ledger = nullptr;
+    DataStream::RequesterStats localStats;
+    DataStream::RequesterStats *ledger = nullptr;
+    PrivateFunctionalMemory image;
+    ExclusiveCPU::Domain localDomain;
+    SST::Link* control = nullptr;
+    void releaseUpper(uint64_t line) {
+        if (control) control->send(new SST::Interfaces::StringEvent("1 release " + std::to_string(line)));
+        else {
+            domain->upper.erase(line);
+            domain->check(line);
+        }
+    }
     Mem *memory = nullptr;
     ExclusiveCPU::Domain *domain = nullptr;
     std::unordered_map<uint64_t, uint64_t> ids;
@@ -52,7 +65,8 @@ class Gem5 : public SST::Component, private cpu_bridge::Bridge {
         driveLink->send(delay, new Wakeup(token));
     }
     void accessMemory(uint64_t address, uint8_t *data, uint32_t size, bool write) override {
-        domain->functional(address, data, size, write);
+        if (control) image.access(address, data, size, write);
+        else domain->functional(address, data, size, write);
     }
 
     void observe(uint64_t addr, ExclusiveCPU::Action kind) {
@@ -87,11 +101,11 @@ class Gem5 : public SST::Component, private cpu_bridge::Bridge {
         using namespace ExclusiveCPU;
         const DataStream::StreamTag tag{requester, streamFor(line, t->cacheable)};
         const bool skip = tag.stream == 0;
+        if (control) image.validate(t->addr, t->size);
         auto& counts = (*ledger)[tag];
         counts.issue(t->size, skip);
         if (exclusive && t->write && t->eviction && !t->cachedAbove && skip) {
-            domain->upper.erase(line);
-            domain->check(line);
+            releaseUpper(line);
             if (!t->dirty) {
                 ++counts.drops;
                 ++counts.completed;
@@ -132,8 +146,7 @@ class Gem5 : public SST::Component, private cpu_bridge::Bridge {
             if (exclusive && t->eviction && !t->cachedAbove) {
                 ++cleanDrops;
                 auto addr = t->addr & ~uint64_t(63);
-                domain->upper.erase(addr);
-                domain->check(addr);
+                releaseUpper(addr);
             }
             ++notices;
             receive(t);
@@ -153,12 +166,19 @@ class Gem5 : public SST::Component, private cpu_bridge::Bridge {
             auto *read = dynamic_cast<Mem::ReadResp *>(response);
             if (!read || read->data.size() != t->size)
                 throw std::runtime_error("Bad read response");
-            t->data = std::move(read->data);
+            if (control) {
+                t->data.resize(t->size);
+                image.access(t->addr, t->data.data(), t->size, false);
+            } else t->data = std::move(read->data);
             t->dirtyResponse = read->getFlag(ExclusiveCPU::DirtyResponse);
             if (t->dirtyResponse)
                 ++dirtyReceived;
         } else if (!dynamic_cast<Mem::WriteResp *>(response))
             throw std::runtime_error("Missing write ack");
+        // Commit the latest bridge copy, never an old event payload.
+        // Same-line requests cannot issue until this one retires.
+        if (control && t->write && (!t->eviction || t->dirty))
+            image.access(t->addr, t->data.data(), t->size, true);
         auto& tag = dynamic_cast<DataStream::Metadata&>(*response).tag;
         if (tag.requester != requester || tag.stream != streamFor(t->addr, t->cacheable))
             throw std::logic_error("Wrong stream on CPU completion");
@@ -203,16 +223,27 @@ class Gem5 : public SST::Component, private cpu_bridge::Bridge {
             return;
         }
         auto &d = *domain;
-        if (requests != completed + notices || completed != sent || cleanIssued != d.clean + d.refusedClean ||
-            dirtyIssued != d.dirty + d.refusedDirty || dirtyReceived != d.dirtyPromotions || !lines.empty() ||
+        if (requests != completed + notices || completed != sent ||
+            (!control && (cleanIssued != d.clean + d.refusedClean ||
+             dirtyIssued != d.dirty + d.refusedDirty || dirtyReceived != d.dirtyPromotions)) || !lines.empty() ||
             !d.admissions.empty() || !responsesEmpty())
             throw std::runtime_error("Unbalanced StandardMem path at exit");
-        std::ofstream f(outdir + "/slc.json");
+        std::ostringstream f;
         f << R"({"backend":"memHierarchy.Cache","policy":")" << (exclusive ? "exclusive" : "nine")
           << R"(","reads":)" << readReq << R"(,"writes":)" << writeReq << R"(,"response_retries":)"
           << responseRetries << R"(,"standardmem_sent":)" << sent << R"(,"standardmem_completed":)"
           << completed << R"(,"control_notices":)" << notices << R"(,"same_line_waits":)"
           << conflicts << R"(,"pending":)" << flight.size();
+        if (control) {
+            f << ",\"upper_copy_bypasses\":" << d.bypass << ",\"nacks\":" << d.nacks
+              << ",\"clean_drops\":" << cleanDrops << ",\"dirty_responses\":" << dirtyReceived;
+            std::ostringstream done;
+            done << "1 done " << cleanIssued << ' ' << dirtyIssued << ' ' << dirtyReceived
+                 << ' ' << f.str() << localStats.encode(requester);
+            control->send(new SST::Interfaces::StringEvent(done.str()));
+            primaryComponentOKToEndSim();
+            return;
+        }
         if (exclusive) {
             f << R"(,"hits":)" << d.promotions << R"(,"misses":)" << d.misses << R"(,"promotions":)"
               << d.promotions << R"(,"dirty_promotions":)" << d.dirtyPromotions
@@ -226,7 +257,7 @@ class Gem5 : public SST::Component, private cpu_bridge::Bridge {
               << dirtyReceived << R"(,"nacks":)" << d.nacks << R"(,"writeback_retries":)"
               << d.races;
         }
-        f << "}";
+        std::ofstream(outdir + "/slc.json") << f.str() << "}";
         primaryComponentOKToEndSim();
     }
 
@@ -235,7 +266,9 @@ class Gem5 : public SST::Component, private cpu_bridge::Bridge {
                                "CPU backend to StandardMem adapter", COMPONENT_CATEGORY_PROCESSOR)
     SST_ELI_DOCUMENT_SUBCOMPONENT_SLOTS({"memory", "CPU memory interface",
                                          "SST::Interfaces::StandardMem"})
-    SST_ELI_DOCUMENT_PARAMS({"exclusive", "Use victim ownership transfers", "true"},
+    SST_ELI_DOCUMENT_PORTS({"accounting","Private memory completion",{}})
+    SST_ELI_DOCUMENT_PARAMS(
+        {"private_bytes","Local CPU address window","0"},{"exclusive", "Use victim ownership transfers", "true"},
                             {"script", "Config", ""}, {"program", "SE binary", ""},
                             {"outdir", "Output", "m5out"}, {"depth", "Outstanding requests", "8"})
     Gem5(SST::ComponentId_t id, SST::Params &p) : Component(id) {
@@ -252,8 +285,14 @@ class Gem5 : public SST::Component, private cpu_bridge::Bridge {
         auto *cpu = dynamic_cast<ExclusiveCPU::Access *>(memory);
         if (!cpu)
             throw std::runtime_error("Expected extended memHierarchy.standardInterface");
+        image.limit = p.find<uint64_t>("private_bytes",0);
+        if (image.limit) {
+            control = configureLink("accounting");
+            if (!control || !exclusive) throw std::invalid_argument("Expected private Exclusive CPU link");
+            cpu->usePrivateEndpoint(localDomain);
+            ledger = &localStats;
+        } else ledger = &dynamic_cast<DataStream::Port&>(*memory).streams();
         domain = &cpu->exclusiveDomain();
-        ledger = &dynamic_cast<DataStream::Port&>(*memory).streams();
         if (const char *text = std::getenv("SLC_STREAM_CONFIG")) {
             streams = DataStream::Config(text);
             std::ofstream(outdir + "/cpu.streams") << text << '\n';
@@ -271,12 +310,13 @@ class Gem5 : public SST::Component, private cpu_bridge::Bridge {
         primaryComponentDoNotEndSim();
     }
     void setup() override {
+        if (control) std::ofstream(outdir + "/cpu.place") << getRank().rank << ' ' << getRank().thread << '\n';
         memory->setup();
         arm();
     }
     void finish() override {
         memory->finish();
-        ledger->save(requester, outdir + "/cpu-streams.csv");
+        if (!control) dynamic_cast<DataStream::Port&>(*memory).streams().save(requester, outdir + "/cpu-streams.csv");
     }
     void init(unsigned phase) override {
         memory->init(phase);

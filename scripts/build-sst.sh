@@ -5,7 +5,8 @@ prefix=$PWD/install/sst
 mkdir -p "$prefix"
 cd build/sst-core
 autoreconf -fi
-./configure --prefix="$prefix" --disable-mpi --with-python="$(command -v python3-config)" CXXFLAGS="-O2 -g0"
+./configure --prefix="$prefix" --enable-mpi --with-python="$(command -v python3-config)" CXXFLAGS="-O2 -g0"
+grep -q '^#define SST_CONFIG_HAVE_MPI 1' src/sst/core/sst_config.h
 make -j"${JOBS:-8}"
 make install
 "$prefix/bin/sst" --version

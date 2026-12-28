@@ -3,7 +3,7 @@
 ## Event flow
 
 ```text
-SST Core, one rank and one thread
+Standalone SST Core, one rank and one thread
   slctest.Gem5
     upstream provider, libgem5_opt.so, x86 SE processes
     private L1 caches -> L2 or L3 -> system bus -> ExternalSlave
@@ -40,7 +40,7 @@ Both links use 1 ns. The SLC runs at 1 GHz with ten access cycles. The cache can
 
 The generated [LPDDR configuration](../configs/ramulator2/lpddr5.yaml.in) defines device organization, timings and address mapping. Each CPU simulation uses a 512 MiB window in the modeled device geometry. The zero-initialized SST backing store, gem5 packets and functional hooks preserve data for both CPU cache policies.
 
-Synchronous functional access visits the backed memory, outstanding victims and cache array. The bridge also checks pending packets and queued responses. Use one thread, one cache domain, aligned 64-byte cacheable traffic and disjoint bypass regions. Concurrent cacheability changes, multiple devices, atomics at the external port and distributed checkpointing are unsupported.
+In standalone mode synchronous functional access visits the backed memory, outstanding victims and cache array. The bridge also checks pending packets and queued responses. Use one thread, one cache domain, aligned 64-byte cacheable traffic and disjoint bypass regions. Concurrent cacheability changes, multiple devices, atomics at the external port and distributed checkpointing are unsupported.
 
 ## NINE control
 
@@ -58,3 +58,24 @@ The tagged endpoint uses the same payload and links, skips both reads
 and finishes in 12 ns. The Exclusive control stays at 22 reads and
 656 ns. These are probe completion times. Application timing depends on
 the requests that actually reach the cache after splitting.
+
+## Private CPU in a distributed SoC
+
+Set `private_bytes` and connect `accounting` to the memory worker's
+`memHierarchy.privateDrain`. The CPU cluster stays in a single gem5 event
+queue. A sparse, zero-filled local image holds the private physical bytes
+below the gem5 caches. Functional reads overlay responses and pending
+writes. A functional store edits those packets too. A timing write
+commits the latest bridge payload on acknowledgement. Clean evictions
+do not overwrite the image. A read uses local data only after the
+matching memory response and still transfers dirty ownership on promotion.
+The bridge serializes timing requests to the same line. Timing payloads
+in the remote SLC cannot satisfy CPU functional reads.
+
+A payload-free clean eviction sends an ownership notice. Full victims
+remain on the timed StandardMem path. No synchronous callbacks cross a
+worker or rank. The CPU interval ends at guest exit. The final accounting
+message follows bridge drain and memory-side completion is independent.
+Private windows exclude I/O aliases and cross-device shared bytes.
+Run `tests/backend/run.sh` to check page splits, address bounds,
+functional writes racing completion, response retries and the provider ABI.

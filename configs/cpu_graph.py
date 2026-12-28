@@ -6,7 +6,7 @@ import sst
 root = Path(__file__).resolve().parents[1]
 
 
-def create_cpu_port(out, *, exclusive=True):
+def create_cpu_port(out, *, exclusive=True, private_bytes=0):
     profile = os.environ.get("CPU_PROFILE", "baseline")
     if profile not in ("baseline", "asymmetric-5core"):
         raise ValueError(f"Unknown CPU_PROFILE: {profile}")
@@ -23,7 +23,11 @@ def create_cpu_port(out, *, exclusive=True):
         }
     )
     cpu.addParam("exclusive", exclusive)
-    return cpu.setSubComponent("memory", "memHierarchy.standardInterface")
+    port = cpu.setSubComponent("memory", "memHierarchy.standardInterface")
+    if private_bytes:
+        cpu.addParam("private_bytes", private_bytes)
+        return cpu, port
+    return port
 
 
 def create_cpu(out):

@@ -1,4 +1,5 @@
 #include "bridge/bridge.hh"
+#include "sst/private_memory.hh"
 #include <cassert>
 #include <cstring>
 
@@ -14,13 +15,25 @@ class Fixture final : public cpu_bridge::Bridge {
         wake = cycle + delay;
         token = generation;
     }
-    void accessMemory(uint64_t, uint8_t *data, uint32_t size, bool write) override {
-        if (!write)
-            std::memset(data, 0, size);
+    slctest::PrivateFunctionalMemory image;
+    void accessMemory(uint64_t addr, uint8_t *data, uint32_t size, bool write) override {
+        image.access(addr, data, size, write);
     }
 
   public:
     void test() {
+        image.limit = 8192;
+        // Zero fill, page split, exact byte stores, isolation and wrap.
+        uint8_t buf[4] = {1,2,3,4};
+        image.access(4095, buf, 2, true);
+        image.access(4094, buf, 4, false);
+        assert(!buf[0] && buf[1]==1 && buf[2]==2 && !buf[3]);
+        for (uint64_t a : {uint64_t(8191), UINT64_MAX}) {
+            try {
+                image.access(a, buf, 2, false);
+                assert(false);
+            } catch (const std::out_of_range&) {}
+        }
         limit = 1;
         start({"", "", ""});
         arm();
@@ -29,6 +42,9 @@ class Fixture final : public cpu_bridge::Bridge {
         cycle = 1;
         auto &pending = flight.at(1);
         assert(pending.data[1] == 91);
+        image.access(pending.addr, pending.data.data(), pending.size, true);
+        image.access(64, buf, 3, false);
+        assert(buf[0]==1 && buf[1]==91 && buf[2]==3);
         lines.clear();
         receive(&pending);
         assert(wake == 1);
