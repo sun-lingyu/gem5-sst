@@ -86,14 +86,14 @@ python3 -B tests/vendor/verify.py "$lib"
 python3 -B tests/vendor/verify.py --native "$lib"
 ```
 
-The following results were measured with the X86 build used in the
+The following results were measured with the gem5 v25.1.0.1 X86 build used in the
 binary-only experiment and the project's Ubuntu 22.04 image.
 
 | Packaging | DWARF | Ordinary symbols | Dynamic names | Adapter imports | Port methods | Direct dependencies |
 |---|---|---|---:|---:|---:|---:|
-| Original | Yes | Yes | 54,350 | 17/17 | 6/6 | 9/9 |
-| Debug information removed | No | Yes | 54,350 | 17/17 | 6/6 | 9/9 |
-| Ordinary symbols removed | No | No | 54,350 | 17/17 | 6/6 | 9/9 |
+| Original | Yes | Yes | 56,562 | 17/17 | 6/6 | 9/9 |
+| Debug information removed | No | Yes | 56,562 | 17/17 | 6/6 | 9/9 |
+| Ordinary symbols removed | No | No | 56,562 | 17/17 | 6/6 | 9/9 |
 
 The three file hashes differed. The defined dynamic name sets matched
 exactly. Both stripped variants matched the reviewed stripped image.

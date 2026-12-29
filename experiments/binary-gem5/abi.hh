@@ -1,4 +1,4 @@
-// ABI for the single reviewed Linux x86-64 build in run.sh.
+// ABI for the reviewed gem5 v25.1.0.1 Linux x86-64 build in run.sh.
 // No gem5 includes. Offsets and exported names are specific to this binary.
 #pragma once
 

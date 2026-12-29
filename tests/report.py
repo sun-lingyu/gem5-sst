@@ -13,6 +13,8 @@ def load(path):
 def report(case, reference):
     run = load(case / "run.json")
     cfg = run["config"]
+    version_file = case / "gem5-version.txt"
+    version = version_file.read_text().strip() if version_file.exists() else "(version unavailable)"
     if cfg["SLC_POLICY"] == "nine":
         # The old NINE implementation used different allocation and timing rules.
         reference = {}
@@ -33,6 +35,7 @@ def report(case, reference):
     lines = [
         f"# {case.name}",
         "",
+        f'gem5 {version} with '
         f'{cfg["NUM_CORES"]} X86TimingSimpleCPU cores in SE mode with {cfg["CPU_PROFILE"]} settings and memHierarchy.Cache. '
         f'SLC policy {cfg["SLC_POLICY"]}, {cfg["SLC_BYTES"]} bytes, Ramulator 2 {cfg["DRAM_MODEL"]}, '
         f'{cfg["BRIDGE_DEPTH"]} bridge credits. SST timebase 1 ps. Workload mode {cfg["WORKLOAD_MODE"]}.',

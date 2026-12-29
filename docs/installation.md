@@ -4,6 +4,13 @@ Use Linux on x86-64, Git, Bash, curl, sha256sum, tar, Python 3.10 or later and a
 
 ## Build from the pinned sources
 
+The upstream CPU uses gem5 v25.1.0.1. An existing checkout can keep its
+compatible SST installation. After updating the submodules, move any old
+`build/gem5` and `build/adapter` directories aside before bootstrap. Rebuild
+the adapter after gem5 and check the loaded version in `gem5-version.txt`
+in each run directory. An external `GEM5_ROOT` and `GEM5_LIBRARY` must
+refer to the same build, including the bundled pybind11 headers.
+
 ```bash
 git clone --recurse-submodules https://github.com/sun-lingyu/gem5-sst.git
 cd gem5-sst

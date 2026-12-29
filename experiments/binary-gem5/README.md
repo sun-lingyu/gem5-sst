@@ -79,11 +79,11 @@ DRAM measurements and the generated memory configuration.
 
 ## What was needed to adapt this build
 
-1. The original self-built library retained DWARF metadata. Inspecting that
-   metadata with GDB supplied packet fields, flag values, event sizes and
-   queue layout. The dynamic symbol table supplied the C++ entry points.
-   No gem5 C++ header or source file was required for this experiment.
-   Bring-up used more information than a stripped library alone provides.
+1. For this release we checked the packet fields, command table, flags,
+   event size and queue offsets against the configured gem5 X86 headers.
+   We also verified all 17 adapter imports and 6 port entry points in the
+   stripped library. These checks precede the isolated experiment. The
+   experiment itself receives no gem5 development files.
 2. The library embeds `importer` and `m5`. Its `OutgoingRequestBridge`
    connects the same gem5 memory bus to the provider. The experiment binds
    port methods and secondary interface entry points through ELF symbol
@@ -111,19 +111,20 @@ SDKs, raw analysis and generated output outside Git.
 
 ## Validation record
 
-The reviewed X86 library came from the gem5 pin `b9da2bfe1e21`. The final
-run started with its stripped shared object (SHA-256
-`ec44e99af9a6e29a5cb846fa68a1ff779bfbc965d3c4ff4e1c42434dd2ab7bfb`).
+The reviewed X86 library came from gem5 v25.1.0.1 at `c8222cc67a39`.
+The launcher stripped the original file before loading it. The stripped
+shared object has SHA-256
+`cd0e60847c0f61c04bd4b7162cd9ba6b50fd09279a0da5a5a1a05527dbafe217`.
 All five guest binaries rebuilt in isolation matched the upstream guest
 files byte for byte. The two port labels described above were normalized
 only for comparison.
 
 | Matrix | Cases matching upstream | StandardMem sent | Completed | Maximum request skew | Pending at drain |
 |---|---:|---:|---:|---:|---:|
-| Default | 15/15 | 1,956,290 | 1,956,290 | 0 ps | 0 |
-| Mixed | 15/15 | 1,954,551 | 1,954,551 | 0 ps | 0 |
+| Default | 15/15 | 1,954,480 | 1,954,480 | 0 ps | 0 |
+| Mixed | 15/15 | 1,954,576 | 1,954,576 | 0 ps | 0 |
 
 The default single-core memory case completed 17,311 reads and 16,261
-writes. The four-core one-credit case exercised 284,457 request retries.
+writes. The four-core one-credit case exercised 284,528 request retries.
 These are observations for the tested guest paths and build. New runs
 should compare against an upstream reference generated in the same checkout.

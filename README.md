@@ -1,6 +1,6 @@
 # gem5-sst
 
-Run a multicore x86 gem5 workload inside SST and observe the requests that leave the last gem5 cache. The SST element embeds `libgem5_opt.so`, sends real cache lines through StandardMem to an exclusive memHierarchy.Cache and records CPU, bridge and cache counters.
+Run a multicore x86 gem5 v25.1.0.1 workload inside SST and observe the requests that leave the last gem5 cache. The SST element embeds `libgem5_opt.so`, sends real cache lines through StandardMem to an exclusive memHierarchy.Cache and records CPU, bridge and cache counters.
 
 ## Quick start
 

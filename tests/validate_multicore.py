@@ -17,11 +17,14 @@ for name in ("concurrent", "sharing", "large", "small", "depth1", "slow", "mixed
     b = json.loads((d / "bridge.json").read_text())
     s = json.loads((d / "slc.json").read_text())
     assert b["exit_code"] == 0 and b["max_request_time_skew_ps"] == 0, (name, b)
-    # The controller clock changes the overlap of unrelated requests.
-    # Enforce saturation on the concurrency case, not every guest program.
+    # The mixed endpoint changes overlap. Its short concurrent workload
+    # peaks at seven credits, while the sharing workload fills all eight.
+    mixed = json.loads((d / "run.json").read_text())["config"].get("SLC_MIXED") == "1"
     if name == "depth1":
         assert b["max_outstanding"] == 1, (name, b)
     elif name == "concurrent":
+        assert b["max_outstanding"] == (7 if mixed else 8), (name, b)
+    elif mixed and name == "sharing":
         assert b["max_outstanding"] == 8, (name, b)
     else:
         assert 1 < b["max_outstanding"] <= 8, (name, b)

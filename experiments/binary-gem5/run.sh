@@ -27,7 +27,7 @@ mkdir -p "$run"/{experiment,bin,scripts,src,dependencies/patches,install/sst,con
 cp experiments/binary-gem5/{provider.cc,abi.hh,inside.sh,profile.py} "$run/experiment/"
 mkdir "$run/src/bridge" "$run/src/sst"
 cp src/bridge/{backend.h,bridge.cc,bridge.hh,error.hh} "$run/src/bridge/"
-cp src/sst/cpu_component.cc "$run/src/sst/"
+cp src/sst/{cpu_component.cc,private_memory.hh} "$run/src/sst/"
 cp scripts/run.sh "$run/scripts/"
 # Already inside the isolated container. Do not invoke another container.
 printf '%s\n' '#!/usr/bin/env bash' 'exec "$@"' > "$run/scripts/env.sh"

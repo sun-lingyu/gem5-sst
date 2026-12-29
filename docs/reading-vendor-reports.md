@@ -47,7 +47,7 @@ Adding its hash to the profile list alone cannot establish ABI compatibility.
 
 ### Read the packaging fields together
 
-These are the observed results for the project's own X86 build.
+These are the observed results for the project's own gem5 v25.1.0.1 X86 build.
 
 | Packaging | DWARF info section | Ordinary symbol table | Dynamic symbol table | Input profile |
 |---|---|---|---|---|
@@ -57,7 +57,7 @@ These are the observed results for the project's own X86 build.
 
 The three file hashes differed. Both reduced files shared one ELF image
 fingerprint. To distinguish those two packages, look at **Ordinary symbol
-table**. All three retained 54,350 defined dynamic names.
+table**. All three retained 56,562 defined dynamic names.
 
 - **DWARF info section** indicates that type information may be available.
   Confirm that it covers the specific classes and fields the adapter uses.

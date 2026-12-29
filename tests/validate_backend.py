@@ -9,6 +9,7 @@ from dram import verify_memory
 
 
 def check(case):
+    assert (case / "gem5-version.txt").read_text().strip() == "25.1.0.1", case
     cfg = json.loads((case / "run.json").read_text())["config"]
     bridge = json.loads((case / "bridge.json").read_text())
     cache = json.loads((case / "slc.json").read_text())

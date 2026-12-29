@@ -7,10 +7,10 @@ import sys
 
 # This fingerprint identifies one supported memory layout and machine image.
 # A matching version string or a matching symbol list alone cannot do that.
-# GNU objcopy also changes the PT_TLS size from 0x50 to 0x48.
+# GNU objcopy changes the PT_TLS size in the gem5 v25.1.0.1 build.
 # Recognize the two measured layouts explicitly. Load only the stripped form.
-ORIGINAL = "2b90e4f4d2d43ab0ca82108e21adeb6c70f0a746ff267062a1e332d8b59140c0"
-STRIPPED = "3451e2f063df27e67895207070a62ff60f38eced2c4c9d910a0f19925a8e03f1"
+ORIGINAL = "f0d81ffb571df9e68e863c1592743f3eb8bebfb17fb25dd102d4284880c5da25"
+STRIPPED = "7f532a3e315625f4d9c2702395d76af610e4c7ec8b6052db8896447cf8f645e3"
 
 
 def fingerprint(path):

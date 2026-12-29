@@ -3,6 +3,17 @@ import os
 import json
 import m5
 from m5.objects import *
+from _m5 import core
+
+# Check the library loaded by the embedded interpreter, including prebuilt
+# and isolated binary runs. The source checkout alone cannot identify it.
+if core.gem5Version != "25.1.0.1":
+    raise RuntimeError(
+        f"Expected gem5 25.1.0.1, loaded {core.gem5Version}. "
+        "Check GEM5_ROOT and GEM5_LIBRARY and rebuild the CPU adapter."
+    )
+with open(os.path.join(m5.options.outdir, "gem5-version.txt"), "w") as f:
+    print(core.gem5Version, file=f)
 
 asymmetric = os.environ.get("CPU_PROFILE") == "asymmetric-5core"
 cores = int(os.environ.get("NUM_CORES", "5" if asymmetric else "4"))
