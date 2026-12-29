@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -35,7 +36,42 @@ def inspect(path, docker, expected=0, strict=False):
     return dest, data
 
 
-def verify(work, paths, docker):
+def verify_runtime(library, info, args, work):
+    """Exercise only our own altered test image. Never enroll it as a runtime profile."""
+    guard = ROOT / "experiments/binary-gem5/profile.py"
+    refused = subprocess.run([sys.executable, "-B", guard, "--runtime", library],
+                             text=True, capture_output=True)
+    assert refused.returncode and "Unreviewed gem5 runtime image" in refused.stderr
+    if args.kernel:
+        cmd = [sys.executable, "-B", ROOT / "scripts/vendor/validate.py", library,
+               "--kernel", args.kernel, "-j", str(args.jobs)]
+        for mode in ("default", "mixed"):
+            cmd.extend(["--baseline-" + mode, getattr(args, "baseline_" + mode)])
+        output = subprocess.check_output(cmd, text=True)
+        print(output, flush=True)
+        path = Path(output.splitlines()[0].split("Runtime directory ", 1)[1])
+    else:
+        path = args.runtime_report
+    report = json.loads((path / "report.json").read_text())
+    assert report["runtime_tested"] and report["verdict"] == "RUNTIME VERIFIED", path
+    assert report["profile"] == "unreviewed" and report["phase"] == "done"
+    for key in ("sha256", "image_sha256", "build_id", "layout"):
+        assert report[key] == info[key], key
+    assert report["init_accesses"] > 0 and report["smoke"]["bridge"]["exit_code"] == 0
+    for mode in ("default", "mixed"):
+        cases = report["cases"][mode]
+        assert len(cases) == 15
+        for name, item in cases.items():
+            assert not item["different_groups"], (name, item["different_groups"])
+            assert (path / mode / name / "comparison.md").is_file()
+    link = Path(os.path.relpath(path / "report.md", work)).as_posix()
+    with (work / "comparison.md").open("a") as stream:
+        stream.write(f"\n[Isolated L4 validation]({link}) matched all 30 upstream cases. "
+                     "The regular runtime profile still refused this image.\n")
+    print("PASS changed build ID, strict runtime refusal and 30 exact L4 comparisons", path)
+
+
+def verify(work, paths, docker, args):
     rows = ["# gem5 static inspection comparison", "",
             "| Packaging | DWARF | .symtab | .dynsym | Exports | Profile | L3 | Verdict |",
             "|---|---|---|---|---:|---|---|---|"]
@@ -65,7 +101,7 @@ def verify(work, paths, docker):
             assert other[key] == reports[0][key], key
     assert reports[1]["image_sha256"] == reports[2]["image_sha256"]
     # A private build with identical code can have a different ELF image.
-    # Change only the GNU build ID note on a temporary, never loaded copy.
+    # Change only the GNU build ID note on a temporary copy.
     variant = paths[-1].with_name("different-id.so")
     note = variant.with_suffix(".note")
     subprocess.run(["objcopy", "--dump-section", f".note.gnu.build-id={note}",
@@ -87,8 +123,10 @@ def verify(work, paths, docker):
     rows.append(f"| [New build ID]({link}) | False | False | True | "
                 f"{data['symbols']['count']} | unreviewed | MATCH | REVIEW |")
     rows.extend(["", "All four layouts match. The changed build ID gives an unreviewed image. "
-                 "The input hashes and evidence are in each report. No simulation was run.", ""])
+                 "The input hashes and evidence are in each static report.", ""])
     (work / "comparison.md").write_text("\n".join(rows))
+    if args.kernel or args.runtime_report:
+        verify_runtime(variant, data, args, work)
 
 
 def main():
@@ -97,7 +135,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("original", type=Path)
     parser.add_argument("--native", action="store_true", help="Check host dependencies instead")
+    runtime = parser.add_mutually_exclusive_group()
+    runtime.add_argument("--kernel", type=Path, help="Also run the altered image in KVM")
+    runtime.add_argument("--runtime-report", type=Path, help="Check a completed L4 directory")
+    parser.add_argument("--baseline-default", type=Path)
+    parser.add_argument("--baseline-mixed", type=Path)
+    parser.add_argument("-j", "--jobs", type=int, default=4)
     args = parser.parse_args()
+    if args.kernel and not (args.baseline_default and args.baseline_mixed):
+        parser.error("--kernel requires both upstream baselines for this exact comparison")
     os.umask(0o077)
     parent = ROOT / "results"
     parent.mkdir(exist_ok=True)
@@ -109,7 +155,7 @@ def main():
             out = Path(tmp) / f"{mode}.so"
             subprocess.run(["objcopy", "--" + mode, original, out], check=True)
             paths.append(out)
-        verify(work, paths, not args.native)
+        verify(work, paths, not args.native, args)
         # Negative controls never load a library. A valid but unrelated shared
         # object should get a review report even when strict mode returns 3.
         src = Path(tmp) / "other.c"

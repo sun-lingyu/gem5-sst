@@ -51,6 +51,10 @@ A completed inspection exits 0 by default, including REVIEW. With `--strict`,
 REVIEW exits 3 after saving both reports. Inspection failures exit 1 and
 usage errors exit 2. Docker itself can also return an error.
 
+When the only finding is an unreviewed image, use [isolated L4 validation](vendor-runtime.md)
+for an authorized runtime check. It repeats the static checks on the input
+snapshot before booting a disposable VM. Static inspection never starts L4.
+
 ## Interpret the evidence
 
 - **CPU architecture.** ELF machine type identifies the host architecture.

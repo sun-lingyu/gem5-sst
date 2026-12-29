@@ -19,6 +19,7 @@ from layout import inspect_layout
 ROOT = Path(__file__).resolve().parents[2]
 EXPERIMENT = ROOT / "experiments/binary-gem5"
 PROFILE = runpy.run_path(str(EXPERIMENT / "profile.py"))
+UNKNOWN_IMAGE = "No reviewed ELF image match. Obtain build-specific ABI information."
 ENV = dict(os.environ, LC_ALL="C", DEBUGINFOD_URLS="")
 
 
@@ -177,7 +178,7 @@ def inspect(library, output, directories):
     if not symbols["count"] or ".dynsym" not in names:
         findings.append("No usable dynamic symbol table was detected.")
     if profile not in ("original", "stripped"):
-        findings.append("No reviewed ELF image match. Obtain build-specific ABI information.")
+        findings.append(UNKNOWN_IMAGE)
     if any(group["missing"] for group in symbols["checks"].values()):
         findings.append("The experimental adapter expects additional dynamic symbols.")
     if not deps:

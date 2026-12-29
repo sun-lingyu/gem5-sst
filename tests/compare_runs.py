@@ -1,6 +1,7 @@
 """Compare two complete CPU regressions, excluding host timing and memory use."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -38,6 +39,28 @@ def measurements(case):
     return data
 
 
+def normalize_ports(data, name):
+    # The outgoing port omits the terminal ".port" in these two labels.
+    # Keep values, spacing, descriptions and every other row intact.
+    for key in ("pktCount", "pktSize"):
+        label = f"system.membus.{key}_system.l3.mem_side_port::system.external"
+        rows = data["stats.txt"]
+        matches = [i for i, line in enumerate(rows) if line.split()[0] == label]
+        if len(matches) != 1:
+            raise ValueError(f"Expected one {label} in {name}")
+        i = matches[0]
+        rows[i] = label + ".port" + rows[i][len(label):]
+
+
+def digests(data):
+    """Bounded summary of the exact fields used in the binary comparison."""
+    def encode(value):
+        if isinstance(value, bytes):
+            return value
+        return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+    return {name: hashlib.sha256(encode(value)).hexdigest() for name, value in data.items()}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", type=Path)
@@ -54,16 +77,7 @@ def main():
         old = measurements(args.before / name)
         new = measurements(args.after / name)
         if args.binary_port:
-            # The outgoing port omits the terminal ".port" in these two labels.
-            # Keep values, spacing, descriptions and every other row intact.
-            for key in ("pktCount", "pktSize"):
-                label = f"system.membus.{key}_system.l3.mem_side_port::system.external"
-                rows = new["stats.txt"]
-                matches = [i for i, line in enumerate(rows) if line.split()[0] == label]
-                if len(matches) != 1:
-                    raise ValueError(f"Expected one {label} in {name}")
-                i = matches[0]
-                rows[i] = label + ".port" + rows[i][len(label):]
+            normalize_ports(new, name)
         changed = [key for key in old if old[key] != new[key]]
         if changed:
             mismatches[name] = changed

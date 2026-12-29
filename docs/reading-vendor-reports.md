@@ -161,6 +161,14 @@ to investigate.
 For example, the reviewed library returned zero matches for `PyInit_` and
 successfully initialized its embedded Python model during the smoke test.
 
+## Isolated runtime validation
+
+For an unknown fingerprint with complete dependency, export and L3 matches,
+[run the L4 validator](vendor-runtime.md) if execution is authorized. It
+writes a separate runtime report. An L4 pass leaves the original static
+verdict and the normal runtime allowlist unchanged. Review the tested
+input hash, guest checks, per-case evidence and performance differences.
+
 ## Evidence and final validation
 
 Use the report's **Evidence** links to follow a finding back to its source.

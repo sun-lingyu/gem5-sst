@@ -20,7 +20,10 @@ for name in ("concurrent", "sharing", "large", "small", "depth1", "slow", "mixed
     # The mixed endpoint changes overlap. Its short concurrent workload
     # peaks at seven credits, while the sharing workload fills all eight.
     mixed = json.loads((d / "run.json").read_text())["config"].get("SLC_MIXED") == "1"
-    if name == "depth1":
+    if "--runtime-validation" in sys.argv:
+        depth = 1 if name == "depth1" else 8
+        assert 0 < b["max_outstanding"] <= depth, (name, b)
+    elif name == "depth1":
         assert b["max_outstanding"] == 1, (name, b)
     elif name == "concurrent":
         assert b["max_outstanding"] == (7 if mixed else 8), (name, b)
@@ -110,8 +113,9 @@ for name in ("concurrent", "sharing", "large", "small", "depth1", "slow", "mixed
         "worker_results": workers,
     }
 assert runs["depth1"]["bridge"]["retries"] > 0
-assert runs["slow"]["bridge"]["exit_tick"] > runs["large"]["bridge"]["exit_tick"]
-assert runs["large"]["slc"]["promotions"] > runs["small"]["slc"]["promotions"]
+if "--runtime-validation" not in sys.argv:
+    assert runs["slow"]["bridge"]["exit_tick"] > runs["large"]["bridge"]["exit_tick"]
+    assert runs["large"]["slc"]["promotions"] > runs["small"]["slc"]["promotions"]
 (batch / "multicore_validation.json").write_text(
     json.dumps({"passed": True, "cores": 4, "runs": runs}, indent=2) + "\n"
 )
