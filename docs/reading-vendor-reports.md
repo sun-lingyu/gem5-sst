@@ -1,11 +1,12 @@
 # How to read a gem5 compatibility report
 
 Open `report.md` and read the verdict and the findings immediately below it.
-The inspector answers three separate questions about a supplied shared library.
+The inspector answers four questions about a supplied shared library.
 
 1. Which build and packaging did you receive?
 2. Can the inspection environment supply its direct dependencies?
 3. Does it expose the names expected by the experimental SST adapter?
+4. What object layout and flag values can be inferred from the executable code?
 
 The scope is the [binary-only X86 experiment](../experiments/binary-gem5/).
 A supplier's own API may support a different integration path. For commands
@@ -15,8 +16,9 @@ and output locations, see [Inspect a supplied gem5 shared library](vendor-inspec
 
 | What you see | What to do next |
 |---|---|
-| **STATIC MATCH** | The input matches a reviewed image, the expected names are present and all direct dependency checks passed. For a trusted library, run the [isolated smoke test](../experiments/binary-gem5/#run). |
+| **STATIC MATCH** | The input matches a reviewed image, the expected names are present, all L3 fields match and direct dependencies passed. For a trusted library, run the [isolated smoke test](../experiments/binary-gem5/#run). |
 | **REVIEW** with dependency findings only | Inspect the same file in the intended runtime. Compare the **Candidate** and **Required versions** columns. |
+| **REVIEW** with L3 findings | Check the mismatched and unknown fields before considering the adapter. |
 | **REVIEW** with an unreviewed profile | Identify the exact build and obtain its supported API, SDK or ABI information before selecting a provider. |
 | **REVIEW** with missing adapter symbols | Check the missing names under **Experimental adapter**. Ask which interfaces the supplier supports for time control and memory traffic. |
 | **Inspection failed** in the terminal | The tool could not complete the report. Check the input format, binutils installation and output directory. Choose a fresh directory for each run. |
@@ -112,6 +114,36 @@ names and `demangled.txt` for readable C++ signatures.
 | Unreviewed image, DWARF absent, both name checks complete | Request matching debug information, an SDK or a supported C interface. The existing profile is specific to the tested build. |
 | 8/17 imports and 0/6 port methods | Ask how the supplier exposes memory traffic, functional access, retries and time advancement. Evaluate a separate provider using the [CPU backend contract](backend-api.md). |
 
+## L3 layout evidence
+
+Read the **Expected** and **Observed** columns together. Offsets and sizes
+use bytes. The port values measure the adjustment from a secondary interface
+pointer to the complete port. Masks and the command count are integers.
+Each evidence entry gives an ELF virtual address and the value inferred
+there. The address identifies a matched instruction or a data symbol.
+Derived values point to a contributing instruction or the table symbol. The JSON records the corresponding dynamic symbol.
+
+| Status | Meaning | Example |
+|---|---|---|
+| `MATCH` | The recognized observations agree with the reference. | A stripped library can still expose a pair of port methods that access the same member with a 72-byte adjustment. |
+| `MISMATCH` | The observations agree on a different value. Stop and review the ABI. | A 32-byte offset for `Event._when` would make the provider's 24-byte read unsafe. |
+| `UNKNOWN` | Evidence is unavailable, ambiguous or contradictory. | A different compiler inlined an accessor or changed the instruction sequence. |
+
+The summary takes the first applicable result in this order — `MISMATCH`,
+`UNKNOWN`, `MATCH`. A single mismatch or unknown makes the overall verdict
+`REVIEW`. A match on every observed field still leaves untested calling
+conventions, ownership, guest behavior and scheduling. The image profile
+and runtime checks stay independent.
+
+In JSON schema 2, read `layout.status`, `layout.counts`, `layout.diagnostics`
+and `layout.fields`. Each field has `expected`, `observed`, `status`, `reason`
+and `evidence`. Unknown fields have a null observation. Conflicting values
+remain in the evidence list. For example, inspect the event timestamp with
+
+```bash
+jq '.layout.fields["Event._when"]' report.json
+```
+
 ## Interface indicators
 
 These counts are substring matches in demangled export lines. Overloads and
@@ -135,7 +167,7 @@ Use the report's **Evidence** links to follow a finding back to its source.
 
 | Question | Files |
 |---|---|
-| Which exact input and checks produced the verdict? | `report.json`, especially `sha256`, `profile`, `findings` and `symbols.checks` |
+| Which exact input and checks produced the verdict? | `report.json`, especially `sha256`, `profile`, `findings`, `layout` and `symbols.checks` |
 | What architecture, sections and build ID were present? | `header.txt`, `sections.txt`, `notes.txt` |
 | Which libraries and version names did the input request? | `dynamic.txt`, `versions.txt` |
 | Which exported names were visible? | `exports.txt`, `demangled.txt` |

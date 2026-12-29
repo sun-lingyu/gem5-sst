@@ -14,6 +14,7 @@ import sys
 import tempfile
 
 from generate_report import markdown
+from layout import inspect_layout
 
 ROOT = Path(__file__).resolve().parents[2]
 EXPERIMENT = ROOT / "experiments/binary-gem5"
@@ -118,7 +119,7 @@ def dependencies(dynamic, versions, target, directories):
 
 
 def interfaces(library, output):
-    raw = run("nm", "-D", "-P", "--defined-only", library)
+    raw = run("nm", "-D", "-P", "-S", "--defined-only", library)
     # A non-default @version cannot satisfy an unversioned reference.
     symbols = {row.split()[0] for row in raw.splitlines() if row.strip()}
     exports = {s.split("@@")[0] for s in symbols if "@" not in s or "@@" in s}
@@ -140,7 +141,7 @@ def interfaces(library, output):
             raise ValueError(f"No ABI declarations found in {filename}")
         checks[label] = dict(required=required, missing=sorted(set(required) - exports))
     return dict(count=len(symbols), names_sha256=hashlib.sha256(names.encode()).hexdigest(),
-                hints=hints, checks=checks)
+                hints=hints, checks=checks), raw.splitlines()
 
 
 def inspect(library, output, directories):
@@ -161,7 +162,8 @@ def inspect(library, output, directories):
     debug = bool({".debug_info", ".zdebug_info", ".debug_info.dwo"} & names)
     target = abi(header)
     deps = dependencies(dynamic, required_versions(versions), target, directories)
-    symbols = interfaces(library, output)
+    symbols, nm_lines = interfaces(library, output)
+    layout = inspect_layout(run, library, target, nm_lines)
     try:
         image = PROFILE["fingerprint"](library)
     except ValueError as error:
@@ -170,6 +172,8 @@ def inspect(library, output, directories):
         profile = {PROFILE["ORIGINAL"]: "original", PROFILE["STRIPPED"]: "stripped"}.get(
             image, "unreviewed")
     findings = []
+    if layout["status"] != "MATCH":
+        findings.append("L3 layout check returned " + layout["status"] + ". Review the field evidence.")
     if not symbols["count"] or ".dynsym" not in names:
         findings.append("No usable dynamic symbol table was detected.")
     if profile not in ("original", "stripped"):
@@ -182,7 +186,8 @@ def inspect(library, output, directories):
         findings.append("Check direct dependencies in the intended runtime environment.")
     build_id = re.search(r"Build ID:\s*(\w+)", notes)
     result = dict(
-        schema=1, environment=environment(), file=library.name, bytes=info.st_size, sha256=file_hash(library),
+        schema=2, layout=layout, environment=environment(), file=library.name,
+        bytes=info.st_size, sha256=file_hash(library),
         build_id=build_id[1] if build_id else None, elf=target, debug_info=debug,
         debug_link=".gnu_debuglink" in names, symtab=".symtab" in names,
         dynsym=".dynsym" in names, profile=profile, image_sha256=image,
@@ -222,6 +227,7 @@ def main():
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     (output / "report.md").write_text(markdown(report))
     print(report["verdict"], report["file"], report["profile"])
+    print("L3", report["layout"]["status"], report["layout"]["counts"])
     return 3 if args.strict and report["findings"] else 0
 
 

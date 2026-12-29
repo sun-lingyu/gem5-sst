@@ -2,13 +2,15 @@
 
 Use [inspect.sh](../scripts/vendor/inspect.sh) to decide which integration
 questions to ask before running a supplied model. It reads ELF metadata,
-compares dynamic names with the [binary-only provider](../experiments/binary-gem5/)
-and checks direct dependencies in the inspection environment. It never calls
+checks direct dependencies, compares dynamic names with the
+[binary-only provider](../experiments/binary-gem5/) and inspects selected
+x86-64 functions for layout evidence (L3). It never calls
 `ldd`, loads the target into Python or launches a simulation.
 
 ## First inspection
 
-Run from the checkout root with Python 3.10 or newer, Bash and GNU binutils.
+Run from the checkout root with Python 3.10 or newer, Bash and GNU binutils
+including `readelf`, `nm` and `objdump`.
 Use the container command for the project's Ubuntu runtime. It requires the
 [project image](installation.md) but no built gem5 or SST tree. The Docker
 command runs without network access, mounts the input and checker read-only
@@ -41,8 +43,8 @@ scripts/vendor/inspect.sh --docker "$lib" --strict
 
 | Result | Meaning | Next step |
 |---|---|---|
-| STATIC MATCH | A reviewed input image, expected adapter symbols and direct dependency candidates were found. | For a trusted library, run the [isolated smoke test](../experiments/binary-gem5/). |
-| REVIEW | At least one check needs attention. | Read `findings` and the missing name or dependency lists. Ask for the matching SDK, supported memory interface or runtime image. |
+| STATIC MATCH | The image is reviewed, dependencies and exports passed, and all L3 fields matched. | For a trusted library, run the [isolated smoke test](../experiments/binary-gem5/). |
+| REVIEW | At least one check needs attention. | Read `findings`, the L3 evidence and the missing name or dependency lists. Ask for the matching SDK, supported memory interface or runtime image. |
 | Inspection error | Input or tooling prevented a complete report. | Check the error, the file format and the local binutils installation. |
 
 A completed inspection exits 0 by default, including REVIEW. With `--strict`,
@@ -71,17 +73,48 @@ usage errors exit 2. Docker itself can also return an error.
   are clues for integration. Even a complete match cannot establish object
   layout, timing, memory ordering, callback semantics or guest correctness.
 
+## Automatic layout inspection
+
+Both commands run L3 even when the image fingerprint is unknown. The
+[recognizers](../scripts/vendor/layout.py) use only the target ELF. They
+require neither supplier headers, DWARF nor an ABI manifest. They use the
+addresses and sizes of defined dynamic symbols to bound GNU objdump to
+selected functions in `.text` (up to 4096 bytes each) and a sized-delete
+linkage stub. They do not execute the input or search for debug packages.
+
+The reference is the Linux x86-64 gem5 v25.1.0.1 X86 adapter. The 25 checks
+cover eight Packet offsets, the request flags offset, three event layout
+values, two command table dimensions, eight flag masks and three secondary
+port pointer adjustments. The checker reads instruction operands before
+comparing them with the reference. For example, it divides the exported
+command table size by a stride inferred from indexed loads. It checks both
+the adjustment encoded in each thunk name and the displacement difference
+between the thunk and the primary method.
+
+The patterns target the reviewed compiler output. Different register choices,
+inlining, omitted exports, unfamiliar disassembly or conflicting measurements
+can leave fields unknown. A matching pattern cannot establish field semantics,
+the complete C++ ABI or the behavior of unobserved paths. An unknown image
+remains under review even with 25 matches. This tool never registers a new
+runtime profile or changes the launcher.
+
 ## Reproduce the packaging check
 
 Use the reviewed local X86 build with DWARF and ordinary symbols. The
 [verification script](../tests/vendor/verify.py) needs host `cc` and
 `objcopy`. It generates temporary copies with `--strip-debug` and
 `--strip-all`, checks each report and writes a linked `comparison.md`.
-It also checks rejection of malformed input and strict mode on an unrelated
-shared library. The original file is unchanged.
+It also changes the build ID on a temporary stripped copy and checks a
+synthetic x86-64 accessor with a shifted field, an unrelated library and
+malformed input. These controls are never loaded. The original file is
+unchanged. The separate reference test compiles assertions against the
+project's own configured gem5 headers and checks the adapter's port names.
+Only maintainers verifying the reference need a configured source tree.
 
 ```bash
 lib=build/gem5/build/X86/libgem5_opt.so
+python3 -B tests/vendor/test_layout.py
+scripts/env.sh python3 -B tests/vendor/check_reference.py
 python3 -B tests/vendor/verify.py "$lib"
 python3 -B tests/vendor/verify.py --native "$lib"
 ```
@@ -94,6 +127,12 @@ binary-only experiment and the project's Ubuntu 22.04 image.
 | Original | Yes | Yes | 56,562 | 17/17 | 6/6 | 9/9 |
 | Debug information removed | No | Yes | 56,562 | 17/17 | 6/6 | 9/9 |
 | Ordinary symbols removed | No | No | 56,562 | 17/17 | 6/6 | 9/9 |
+
+All three packages matched all 25 L3 observations. A stripped copy with
+a changed GNU build ID also matched all 25 but returned REVIEW and strict
+exit code 3. In the shifted accessor test, L3 reported 32 bytes for
+`Event._when` against the expected 24. The unrelated library yielded
+25 unknowns.
 
 The three file hashes differed. The defined dynamic name sets matched
 exactly. Both stripped variants matched the reviewed stripped image.

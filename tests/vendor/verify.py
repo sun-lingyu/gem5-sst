@@ -24,6 +24,8 @@ def inspect(path, docker, expected=0, strict=False):
     dest = Path(next(s[len(prefix):] for s in p.stdout.splitlines() if s.startswith(prefix)))
     data = json.loads((dest / "report.json").read_text())
     text = (dest / "report.md").read_text()
+    assert data["schema"] == 2 and "## L3 layout evidence" in text
+    assert all(name in text for name in data["layout"]["fields"])
     assert data["verdict"] in text and data["sha256"] in text and not data["runtime_tested"]
     guide = "docs/reading-vendor-reports.md"
     assert (ROOT / guide).is_file()
@@ -35,8 +37,8 @@ def inspect(path, docker, expected=0, strict=False):
 
 def verify(work, paths, docker):
     rows = ["# gem5 static inspection comparison", "",
-            "| Packaging | DWARF | .symtab | .dynsym | Exports | Profile | Verdict |",
-            "|---|---|---|---|---:|---|---|"]
+            "| Packaging | DWARF | .symtab | .dynsym | Exports | Profile | L3 | Verdict |",
+            "|---|---|---|---|---:|---|---|---|"]
     reports = []
     for label, library, debug, symtab in zip(
         ("Original", "No debug", "Stripped"), paths, (True, False, False), (True, True, False)
@@ -49,18 +51,43 @@ def verify(work, paths, docker):
         assert all(not v["missing"] for v in data["symbols"]["checks"].values())
         assert data["dependencies"] and any(d["required"] for d in data["dependencies"])
         assert data["profile"] == ("original" if debug else "stripped"), data["profile"]
+        layout = data["layout"]
+        assert layout["status"] == "MATCH" and layout["counts"]["MATCH"] == 25, layout
+        assert all(f["evidence"] and f["observed"] == f["expected"] for f in layout["fields"].values())
         if docker:
             assert data["verdict"] == "STATIC MATCH", data["findings"]
         link = Path(os.path.relpath(dest / "report.md", work)).as_posix()
         rows.append(f"| [{label}]({link}) | {debug} | {symtab} | True | "
-                    f"{data['symbols']['count']} | {data['profile']} | {data['verdict']} |")
+                    f"{data['symbols']['count']} | {data['profile']} | {layout['status']} | {data['verdict']} |")
     assert len({r["sha256"] for r in reports}) == 3
     for other in reports[1:]:
-        for key in ("symbols", "dependencies", "verdict", "build_id"):
+        for key in ("symbols", "dependencies", "verdict", "build_id", "layout"):
             assert other[key] == reports[0][key], key
     assert reports[1]["image_sha256"] == reports[2]["image_sha256"]
-    rows.extend(["", "The three files have different SHA-256 values. Defined dynamic names "
-                 "and direct dependency checks agree. No simulation was run.", ""])
+    # A private build with identical code can have a different ELF image.
+    # Change only the GNU build ID note on a temporary, never loaded copy.
+    variant = paths[-1].with_name("different-id.so")
+    note = variant.with_suffix(".note")
+    subprocess.run(["objcopy", "--dump-section", f".note.gnu.build-id={note}",
+                    paths[-1], variant], check=True)
+    raw = bytearray(note.read_bytes())
+    assert raw.endswith(bytes.fromhex(reports[-1]["build_id"]))
+    raw[-1] ^= 1
+    note.write_bytes(raw)
+    subprocess.run(["objcopy", "--update-section", f".note.gnu.build-id={note}",
+                    paths[-1], variant], check=True)
+    dest, data = inspect(variant, docker, expected=3, strict=True)
+    print("Different build ID", data["verdict"], data["profile"], dest, flush=True)
+    assert data["profile"] == "unreviewed" and data["verdict"] == "REVIEW"
+    assert data["image_sha256"] != reports[-1]["image_sha256"]
+    assert data["build_id"] != reports[-1]["build_id"]
+    assert data["layout"] == reports[-1]["layout"]
+    assert data["symbols"] == reports[-1]["symbols"]
+    link = Path(os.path.relpath(dest / "report.md", work)).as_posix()
+    rows.append(f"| [New build ID]({link}) | False | False | True | "
+                f"{data['symbols']['count']} | unreviewed | MATCH | REVIEW |")
+    rows.extend(["", "All four layouts match. The changed build ID gives an unreviewed image. "
+                 "The input hashes and evidence are in each report. No simulation was run.", ""])
     (work / "comparison.md").write_text("\n".join(rows))
 
 
@@ -89,11 +116,33 @@ def main():
         src.write_text("int unrelated(void) { return 1; }\n")
         other = Path(tmp) / "other.so"
         subprocess.run(["cc", "-shared", "-fPIC", src, "-o", other], check=True)
-        _, mismatch = inspect(other, False, expected=3, strict=True)
+        unrelated, mismatch = inspect(other, not args.native, expected=3, strict=True)
         assert mismatch["verdict"] == "REVIEW"
         assert mismatch["symbols"]["checks"]["imports"]["missing"]
+        assert mismatch["layout"]["status"] == "UNKNOWN"
+        assert mismatch["layout"]["counts"]["UNKNOWN"] == 25
         inspect(src, False, expected=1)
-    print("PASS three packaging levels, unreviewed library and invalid input", work / "comparison.md")
+
+        # A minimal exported accessor with a deliberate offset difference.
+        # This synthetic fixture is only inspected, never linked or loaded.
+        asm = Path(tmp) / "changed.s"
+        name = "_ZNK4gem55Event4whenEv"
+        asm.write_text(f".text\n.globl {name}\n.type {name},@function\n{name}:\n"
+                       f"    mov 32(%rdi), %rax\n    ret\n.size {name},.-{name}\n")
+        changed = asm.with_suffix(".so")
+        subprocess.run(["cc", "-shared", "-nostdlib", "-s", asm, "-o", changed], check=True)
+        dest, report = inspect(changed, not args.native, expected=3, strict=True)
+        field = report["layout"]["fields"]["Event._when"]
+        assert report["layout"]["status"] == field["status"] == "MISMATCH"
+        assert field["expected"] == 24 and field["observed"] == 32
+        assert report["verdict"] == "REVIEW"
+        print("Shifted Event._when", field["status"], dest, flush=True)
+        with (work / "comparison.md").open("a") as summary:
+            summary.write("\n## Negative controls\n\n")
+            for label, directory, data in (("Unrelated", unrelated, mismatch), ("Shifted", dest, report)):
+                link = Path(os.path.relpath(directory / "report.md", work)).as_posix()
+                summary.write(f"- [{label}]({link}) returned {data['layout']['status']} and REVIEW\n")
+    print("PASS packaging, unknown image, layout change, unrelated library and invalid input", work / "comparison.md")
 
 
 if __name__ == "__main__":

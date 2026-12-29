@@ -53,6 +53,22 @@ def markdown(r):
         n = len(group["required"])
         rows.append(f"- {n - len(group['missing'])}/{n} {label} found")
         rows.extend(f"  - Missing {cell(item)}" for item in group["missing"])
+    layout = r["layout"]
+    rows.extend(["", "## L3 layout evidence", "",
+                 f"**{layout['status']}** against {cell(layout['reference'])}. "
+                 "A match covers only the observations below and cannot approve a new image.", "",
+                 "Offsets and sizes are in bytes. Port values are this-pointer adjustments. "
+                 "The command count and flag masks are decimal. Locations are ELF virtual addresses. "
+                 "See the JSON for the corresponding symbols.", "",
+                 "| Field | Expected | Observed | Status | Evidence |", "|---|---:|---:|---|---|"])
+    for name, field in layout["fields"].items():
+        evidence = ", ".join(f"{item['address']} ({item['value']})" for item in field["evidence"])
+        notes = " ".join(filter(None, [field["reason"], evidence]))
+        rows.append(f"| {cell(name)} | {cell(field['expected'])} | {cell(field['observed'])} "
+                    f"| {field['status']} | {cell(notes)} |")
+    if layout["diagnostics"]:
+        rows.append("")
+        rows.extend("- " + cell(note) for note in layout["diagnostics"])
     rows.extend(["", "## Interface indicators", "",
                  "Demangled name matches help locate integration points. "
                  "Counts alone cannot establish ABI compatibility.", "",
